@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:all": "vitest run && playwright test",
-    "import:sharepoint": "tsx --env-file=.env.local scripts/import-sharepoint-zeiterfassung.ts"
+    "import:sharepoint": "tsx --env-file=.env.local scripts/import-sharepoint-zeiterfassung.ts",
+    "abfrage:zeiteintraege": "tsx --env-file=.env.local scripts/zeiteintraege-abfragen.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
