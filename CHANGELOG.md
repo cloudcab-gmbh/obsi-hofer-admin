@@ -2,6 +2,11 @@
 
 Alle für Nutzer relevanten Änderungen am Admin-Tool. Neueste Version zuerst. Versionen entsprechen den Git-Tags `vX.Y.Z-PROJ-N`.
 
+## [1.16.4] – 2026-12-03 · PROJ-19 Herkunft von Zeiteinträgen prüfen
+Nur für den Entwickler, im Tool ändert sich nichts.
+### Neu
+- Hilfsskript `npm run abfrage:zeiteintraege -- <email> <von> [bis]`: zeigt die Zeiteinträge einer Person aus Dataverse mit Herkunft (SharePoint-Zeile oder direkt erfasst), Ersteller und Korrekturen im Tool. Damit lässt sich klären, woher sich überschneidende Einträge kommen. Liest nur.
+
 ## [1.16.3] – 2026-11-25 · PROJ-20 Zeitnachweis auf dem Handy
 ### Geändert
 - Auf dem Handy bleibt beim seitlichen Wischen der Tabelle nur noch das Datum stehen. Die Zeiten wischen mit, so bleibt Platz für Ist, Soll und Gleitzeit.
