@@ -2,6 +2,11 @@
 
 Alle für Nutzer relevanten Änderungen am Admin-Tool. Neueste Version zuerst. Versionen entsprechen den Git-Tags `vX.Y.Z-PROJ-N`.
 
+## [1.16.5] – 2026-12-21 · PROJ-21 Offene Korrektur-Anfragen prüfen
+Nur für den Entwickler, im Tool ändert sich nichts.
+### Neu
+- Hilfsskript `npm run abfrage:korrekturanfragen` (mit `-- --alle` auch erledigte): zeigt die Korrektur-Anfragen aus Dataverse mit Person, Tag, Status und Nachricht. Offene Anfragen, die älter als 30 Tage sind, werden als „abgelaufen“ markiert, weil der Flow dann nicht mehr auf „Erledigt“ wartet. Liest nur.
+
 ## [1.16.4] – 2026-12-03 · PROJ-19 Herkunft von Zeiteinträgen prüfen
 Nur für den Entwickler, im Tool ändert sich nichts.
 ### Neu
