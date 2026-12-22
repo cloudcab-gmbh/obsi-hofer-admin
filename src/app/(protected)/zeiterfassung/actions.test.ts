@@ -22,7 +22,12 @@ vi.mock("@/lib/auth/freigeber", () => ({
 const ladeZeitnachweis = vi.fn();
 const renderePdf = vi.fn();
 vi.mock("@/lib/zeiterfassung/zeitnachweis-laden", () => ({ ladeZeitnachweis: (...args: unknown[]) => ladeZeitnachweis(...args) }));
-vi.mock("@/lib/pdf/grundlage", () => ({ ladeLogoDataUrl: () => null, renderePdf: (...args: unknown[]) => renderePdf(...args) }));
+vi.mock("@/lib/pdf/grundlage", () => ({
+  SCHRIFT_NAME: "Carlito",
+  SCHRIFT_FEATURES: { liga: false, clig: false },
+  ladeLogoDataUrl: () => null,
+  renderePdf: (...args: unknown[]) => renderePdf(...args),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: (...args: unknown[]) => revalidatePath(...args) }));
 vi.mock("@/lib/dataverse/zeiterfassung", () => ({
   getZeiteintragFuerKorrektur: (...args: unknown[]) => getZeiteintragFuerKorrektur(...args),
