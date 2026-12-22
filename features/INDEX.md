@@ -43,6 +43,7 @@
 ## Next Available ID: PROJ-23
 
 ## Dependencies (für /write-spec)
+- PROJ-3 Umbau Geräteliste (Refine 2026-12-22, geplant): Spalten wie Prüfbericht-PDF, alle sortier- und filterbar; betrifft PROJ-4 (Filter gilt auch auf „Prüfberichte“) und PROJ-7 (PDF übernimmt die gefilterten Geräte) — keine Dataverse-Änderung
 - PROJ-1: None
 - PROJ-2: None
 - PROJ-3: Requires PROJ-1, PROJ-2

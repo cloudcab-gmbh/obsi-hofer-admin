@@ -2,7 +2,7 @@
 
 ## Status: Deployed
 **Created:** 2026-10-05
-**Last Updated:** 2026-10-08
+**Last Updated:** 2026-12-22 (Refine: Umbau der Geräteliste, siehe Abschnitt „Umbau Geräteliste“ — geplant, noch nicht gebaut)
 
 ## Dependencies
 - Requires: PROJ-1 (Entra-ID-Login mit Rollen) — für eingeloggte Nutzer mit Rolle Bearbeiter/Freigeber
@@ -15,6 +15,8 @@
 - Als Bearbeiter möchte ich die Stammdaten eines Geräts (Name, Barcode, Seriennummer, Lagerort, Bemerkungen, Zubehör, Herstelljahr, Erstgebrauch, Ablegereife) bearbeiten können, damit die Daten korrekt und aktuell bleiben.
 - Als Bearbeiter möchte ich den aktuellen Prüfstatus eines Geräts einsehen können, auch wenn ich ihn hier nicht ändern kann, damit ich weiss, ob eine Prüfung ansteht.
 - Als Freigeber möchte ich dieselben Geräte-Verwaltungsfunktionen nutzen können wie ein Bearbeiter, da sich die Rollen hier nicht unterscheiden.
+- *(Refine 2026-12-22)* Als Bearbeiter möchte ich in der Geräteliste dieselben Spalten sehen wie im Prüfbericht-PDF, damit ich schon vor dem Export sehe, was im Bericht stehen wird.
+- *(Refine 2026-12-22)* Als Bearbeiter möchte ich jede Spalte der Geräteliste sortieren und wie in Excel nach ihren Werten filtern können, damit ich genau die Geräte zusammenstelle, die ich prüfen oder exportieren will.
 
 ## Out of Scope
 - **Neuanlage neuer Geräte** — bewusste Abweichung vom ursprünglichen PRD-Eintrag, siehe Product Decisions; neue Geräte entstehen weiterhin direkt in Dataverse/Dynamics
@@ -28,6 +30,9 @@
 - Pagination/"Mehr laden" in der Geräteliste — bei erwarteter Firmengrösse (wenige Dutzend bis ~200 Geräte) nicht nötig; PROJ-2s Paging-Mechanismus bleibt vorerst ungenutzt
 - Bulk-Bearbeitung mehrerer Geräte gleichzeitig
 - Bearbeitung von Artikel-Stammdaten selbst — bleiben read-only (PRD Non-Goal)
+- *(Refine 2026-12-22)* Spalten der Geräteliste aus der Excel-Vorlage der jeweiligen Firma lesen — die Liste zeigt immer den festen Standardsatz, auch wenn die Vorlage einer Firma andere Spalten hat
+- *(Refine 2026-12-22)* Spalten ein-/ausblenden oder umordnen durch den Nutzer
+- *(Refine 2026-12-22)* Datumsbereichs-Filter (von/bis) in den Spaltenfiltern — für "kürzlich geprüft" bleibt der Filter "Letzte Prüfung (Tage)"
 - **Bearbeitung des Gerätenamens** — *Nachtrag 2026-10-05, beim ersten echten Test festgestellt:* `bmvcc_geraetename` ist in Dataverse ein automatisch generiertes Feld, kein frei vergebener Name; wird daher nur noch read-only angezeigt (siehe Product Decisions)
 
 ## Acceptance Criteria
@@ -39,8 +44,8 @@
 - [ ] Angenommen eine Firma wurde ausgewählt, wenn die Geräteliste lädt, dann werden ausschliesslich Geräte dieser Firma (über alle ihre Standorte hinweg) angezeigt
 - [ ] Angenommen eine ausgewählte Firma hat mehr als einen Standort, wenn die Geräteliste angezeigt wird, dann steht ein Standort-Filter zur Verfügung und der Standort wird pro Gerät in der Liste angezeigt
 - [ ] Angenommen eine ausgewählte Firma hat nur einen Standort, wenn die Geräteliste angezeigt wird, dann wird kein Standort-Filter angezeigt (nicht nötig)
-- [ ] Angenommen eine Firma mit Geräten ist ausgewählt, wenn der Nutzer einen Suchbegriff eingibt, der zu Gerätename/Barcode/Seriennummer passt, dann werden nur die passenden Geräte angezeigt
-- [ ] Angenommen eine Firma mit Geräten ist ausgewählt, wenn der Nutzer einen Lagerort-Filter wählt, dann werden nur Geräte an diesem Lagerort angezeigt
+- [ ] Angenommen eine Firma mit Geräten ist ausgewählt, wenn der Nutzer einen Suchbegriff eingibt, der zu Gerätename/Barcode/Seriennummer passt, dann werden nur die passenden Geräte angezeigt *(erweitert durch den Umbau 2026-12-22: Suche über alle Spalten)*
+- [ ] ~~Angenommen eine Firma mit Geräten ist ausgewählt, wenn der Nutzer einen Lagerort-Filter wählt, dann werden nur Geräte an diesem Lagerort angezeigt~~ *(abgelöst 2026-12-22 durch den Spaltenfilter "Lagerort", siehe Umbau Geräteliste)*
 - [ ] Angenommen eine ausgewählte Firma hat keine Geräte, wenn die Liste geladen wird, dann wird ein klarer Hinweis ("Keine Geräte gefunden") statt einer leeren Fläche angezeigt
 - [ ] Angenommen ein Bearbeiter öffnet ein Gerät, wenn die Detailansicht lädt, dann werden alle Stammdaten sowie die Prüfungs-Felder (read-only) angezeigt
 - [ ] Angenommen ein Bearbeiter ändert ein oder mehrere editierbare Stammdatenfelder, wenn er speichert, dann werden die Änderungen in Dataverse übernommen
@@ -58,7 +63,41 @@
 - Alle Lese-/Schreibzugriffe laufen über die generischen Funktionen aus PROJ-2 (`getRecord`, `listRecords`, `updateRecord`)
 - Zugriff nur für eingeloggte Nutzer mit Rolle Bearbeiter oder Freigeber (PROJ-1)
 
+## Umbau Geräteliste (Refine 2026-12-22)
+*Geplant, noch nicht gebaut. Ersetzt Spalten, Lagerort-Dropdown und Spaltenkopf-Sortierung der heutigen Liste; Firma/Standort-Kontext, Detailseite und Bearbeitung bleiben unverändert.*
+
+**Spalten (fest, in dieser Reihenfolge = Standard-Vorlage `Kunden/_PBVorlage`):**
+Lagerort · Artikel · Typ · Serien-Nr. · Scancode · Hersteller · Herstelljahr · Erstgebrauch · Ablegereife · Zubehör · Geprüft · Prüfer · Prüfergebnis · Bemerkungen
+
+- Inhalte und Formate wie im PDF (`zuExportZeile` in `src/lib/pruefbericht-export/export.ts`): Artikel/Typ/Hersteller aus dem Artikel; Geprüft, Prüfer, Prüfergebnis und Bemerkungen aus dem aktuellsten aktiven Prüfbericht des Geräts; Herstelljahr, Erstgebrauch, Ablegereife als `MM.JJJJ`, Geprüft als `TT.MM.JJ`.
+- Die heutigen Spalten "Gerät", "Kunden-ID", "Barcode", "Letzte Prüfung", "Status" und "PB_Bemerkung" entfallen; ihre Inhalte stecken, ausser Gerätename und Kunden-ID, in den neuen Spalten (Scancode = Barcode, Geprüft = Letzte Prüfung, Prüfergebnis = Status, Bemerkungen = PB_Bemerkung).
+
+### Acceptance Criteria (Umbau)
+- [ ] Angenommen ein Standort mit Geräten ist gewählt, wenn die Geräteliste lädt, dann zeigt sie genau die 14 Spalten oben in dieser Reihenfolge, unabhängig von der Excel-Vorlage der Firma
+- [ ] Angenommen ein Gerät hat noch keinen aktiven Prüfbericht, wenn die Liste lädt, dann erscheint es trotzdem, mit leeren Zellen bei Geprüft, Prüfer, Prüfergebnis und Bemerkungen
+- [ ] Angenommen die Liste ist sichtbar, wenn der Nutzer auf eine Zeile klickt (oder sie per Tastatur aktiviert), dann öffnet sich die Detailseite des Geräts — die Zeile ist der einzige Weg dorthin, weil es keine Spalte "Gerät" mehr gibt
+- [ ] Angenommen die Liste ist sichtbar, wenn der Nutzer auf einen beliebigen der 14 Spaltenköpfe klickt, dann wird nach dieser Spalte aufsteigend sortiert, bei weiterem Klick absteigend; ein Pfeil zeigt die aktive Sortierung
+- [ ] Angenommen nach einer Datumsspalte (Herstelljahr, Erstgebrauch, Ablegereife, Geprüft) wird sortiert, dann chronologisch, nicht nach dem angezeigten Text; Text- und Zahlenwerte natürlich ("Trakt 2" vor "Trakt 10"), leere Werte am Ende
+- [ ] Angenommen der Nutzer hat nichts sortiert, dann gilt weiterhin "Geprüft" absteigend als Standard (zuletzt geprüfte zuerst, Geräte ohne Prüfung am Ende)
+- [ ] Angenommen die Liste ist sichtbar, wenn der Nutzer das Filter-Symbol einer Spalte öffnet, dann sieht er alle in dieser Spalte vorkommenden Werte (sortiert, mit "(Leer)" für leere Zellen) mit Häkchen, ein Suchfeld zum Eingrenzen der Werte sowie "Alle auswählen" und "Filter entfernen"
+- [ ] Angenommen der Nutzer wählt in einem Spaltenfilter einen oder mehrere Werte, dann zeigt die Liste nur Geräte mit einem dieser Werte; mehrere Spaltenfilter wirken zusammen (UND)
+- [ ] Angenommen ein Spaltenfilter ist aktiv, dann ist das am Filter-Symbol der Spalte deutlich erkennbar, und ein Knopf "Alle Filter zurücksetzen" ist sichtbar
+- [ ] Angenommen der Nutzer tippt in die Suche über der Liste, dann werden alle 14 Spalten sowie Gerätename und Kunden-ID durchsucht
+- [ ] Angenommen der Filter "Letzte Prüfung (Tage)" ist gesetzt, dann wirkt er wie bisher zusätzlich zu Suche und Spaltenfiltern; das Lagerort-Dropdown gibt es nicht mehr
+- [ ] Angenommen Filter und Sortierung sind gesetzt, wenn der Nutzer zu "Prüfberichte" wechselt oder später zurückkehrt, dann bleiben sie erhalten (session-weit wie heute); beim Wechsel von Firma oder Standort werden sie zurückgesetzt
+- [ ] Angenommen Suche oder Spaltenfilter sind gesetzt, wenn der Nutzer "Prüfberichte" öffnet, dann sieht er dort nur die Geräte, die auch die Geräteliste zeigt (alle Spaltenfilter, Suche und "Letzte Prüfung (Tage)")
+- [ ] Angenommen Filter sind gesetzt, wenn der Nutzer "PDF generieren" klickt, dann enthält das PDF genau die gefilterten Geräte (Anzahl über dem Knopf wie heute); ist im Spaltenfilter "Lagerort" genau ein Wert gewählt, trägt der Dateiname wie bisher dessen Namen
+- [ ] Angenommen das Display ist schmal (Handy/Tablet), dann lässt sich die Tabelle seitlich wischen, ohne dass die ganze Seite seitlich verrutscht
+
+### Edge Cases (Umbau)
+- Spaltenfilter-Werte, die nach einer Datenänderung nicht mehr vorkommen, werden ignoriert statt eine leere Liste zu erzwingen; im Filter erscheinen sie nicht mehr
+- Viele Werte in einer Spalte (z.B. Scancode bei ~200 Geräten): Wertliste scrollt, das Suchfeld im Filter grenzt ein
+- Zellen mit Zeilenumbrüchen (Bemerkungen, Serien-Nr.) werden vollständig angezeigt; im Filter als ein Wert
+- Speichergrenze des Filter-Cookies (~4 KB): sehr viele gewählte Werte dürfen die Seite nicht brechen — Lösung in `/architecture`
+- Spaltenfilter-Werte gelten als Text des angezeigten Werts (z.B. Geprüft "01.12.26"), damit Filter und Anzeige übereinstimmen
+
 ## Open Questions
+- [ ] Wie werden viele gewählte Filterwerte session-weit gespeichert, ohne die Cookie-Grenze zu sprengen (z.B. kompakter speichern oder Grenze mit Hinweis)? → in `/architecture` klären
 - [ ] Falls sich die Annahme "wenige Dutzend bis ~200 Geräte pro Firma" als falsch herausstellt, muss Pagination nachgerüstet werden — PROJ-2 unterstützt das bereits (Paging-Cursor), die UI müsste dann ergänzt werden
 
 ## Decision Log
@@ -77,6 +116,12 @@
 | Keine Pagination in der Geräteliste | Erwartete Firmengrösse (wenige Dutzend bis ~200 Geräte) macht das Laden der kompletten Liste praktikabel | 2026-10-05 |
 | Kein Löschen von Geräten | Konsistent mit der PRD-Philosophie, keine Fachdaten echt zu löschen; Ablegereife dient bereits als "ausser Betrieb"-Marker | 2026-10-05 |
 | Bearbeiter und Freigeber werden bei der Geräte-Verwaltung gleich behandelt | Die Rollenunterscheidung aus dem PRD betrifft nur die Sync-Freigabe (PROJ-5), nicht die Datenpflege | 2026-10-05 |
+| Geräteliste zeigt den festen Spaltensatz der Standard-Prüfbericht-Vorlage (14 Spalten), nicht die Vorlage der jeweiligen Firma | Schnell und ohne SharePoint beim Laden der Liste; gleich für alle Firmen (Nutzer-Entscheid) | 2026-12-22 |
+| Nur der Standardsatz, keine Spalten "Gerät", "Kunden-ID", "Status"; Detailseite per Klick auf die Zeile | Liste soll dem Bericht entsprechen; Status steckt in "Prüfergebnis", Kunden-ID bleibt über die Suche auffindbar (Nutzer-Entscheid) | 2026-12-22 |
+| Spaltenfilter wie in Excel: Werteliste mit Häkchen und Suchfeld pro Spalte | Vertraut aus Excel, erlaubt mehrere Werte je Spalte; Textfeld-Filterzeile wäre bei 14 Spalten zu eng (Nutzer-Entscheid) | 2026-12-22 |
+| Suche und "Letzte Prüfung (Tage)" bleiben, Lagerort-Dropdown entfällt | Lagerort ist jetzt Spaltenfilter; Suche bleibt für schnelles Finden (jetzt über alle Spalten); eine Datums-Werteliste ersetzt den Tage-Filter nicht sinnvoll (Nutzer-Entscheid) | 2026-12-22 |
+| Alle Filter der Geräteliste gelten auch auf "Prüfberichte" (PROJ-4) | Gleiche Geräteauswahl auf beiden Seiten wie bisher beim Lagerort (Nutzer-Entscheid) | 2026-12-22 |
+| Geräte ohne Prüfbericht erscheinen in der Liste mit leeren Prüfspalten | Die Liste ist zur Pflege aller Geräte da; das PDF schliesst nie geprüfte Geräte weiterhin aus (PROJ-7) | 2026-12-22 |
 
 ### Technical Decisions
 <!-- Added by /architecture -->
