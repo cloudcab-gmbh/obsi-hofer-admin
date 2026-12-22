@@ -429,3 +429,112 @@ Lokal gebaut, noch nicht committet/deployt. Kein `/backend` nötig: keine neue D
   - Tabellenhöhe auf das Fenster begrenzt (`sm:max-h-[calc(100dvh-15rem)]`, Handy `max-h-[75dvh]`): Die Tabelle scrollt in sich, Kopfzeile bleibt stehen (sticky), die seitliche Bildlaufleiste ist ohne Herunterscrollen sichtbar.
   - Detailseite `/geraete/[id]`: ab 1024 px Gerät links, Prüfberichte rechts daneben (bisher darunter), Seite bis 1280 px breit; Gerätename steht in der linken Spalte auf Höhe der Kopfzeile "Prüfberichte", damit beide Karten gleich hoch beginnen; "Prüfberichte" jetzt 20 px wie der Gerätename. Ausnahme: Bei stornierten Berichten schiebt "Auch stornierte anzeigen" die Tabelle um eine Zeile nach unten.
 - Vom Nutzer im Browser mit echten Daten geprüft und freigegeben (2026-12-22). **Offen:** `/qa`, danach Deploy.
+
+---
+
+## QA Test Results: Umbau Geräteliste (2026-12-22)
+
+**Tested:** 2026-12-22
+**App URL:** http://localhost:3000
+**Tester:** QA Engineer (AI), Darstellung mit echten Daten durch den Nutzer
+
+**Testumfang und Grenzen:** Der Microsoft-Login lässt sich nicht automatisiert durchspielen (wie bei PROJ-4/PROJ-22). Geprüft wurde daher mit Unit-Tests (Logik und Komponente), Code-Review, E2E-Tests des Zugriffsschutzes und dem Browser-Test des Nutzers (Desktop, Chrome/Edge, Standort mit echten Daten). **Nicht geprüft:** Firefox, Safari, Handy 375 px und Tablet 768 px mit echten Daten.
+
+### Acceptance Criteria Status (Umbau)
+- [x] AC-1 14 Spalten in Vorlagen-Reihenfolge, unabhängig von der Firmenvorlage — Unit-Test (Spaltenköpfe), Nutzer im Browser
+- [x] AC-2 Gerät ohne Prüfbericht mit leeren Prüfspalten — Unit-Test `baueGeraeteZeile`
+- [x] AC-3 Zeile per Klick/Enter → Detailseite — Komponententest; siehe aber BUG-3 (Textauswahl) und BUG-4 (neuer Tab)
+- [x] AC-4 Jede Spalte sortierbar, Pfeil zeigt Richtung — Komponententest, `aria-sort`
+- [x] AC-5 Datumsspalten chronologisch, Text natürlich, leer am Ende — Unit-Tests `sortiereZeilen`
+- [x] AC-6 Standard "Geprüft" absteigend — Unit- und Komponententest
+- [x] AC-7 Filter-Fenster mit allen Werten, "(Leer)", Suchfeld, "Alle auswählen", "Filter entfernen" — Komponententest, Nutzer im Browser
+- [x] AC-8 Mehrere Werte je Spalte, Spalten UND-verknüpft — Unit-Tests `filtereZeilen`
+- [x] AC-9 Aktiver Filter am Symbol erkennbar, "Alle Filter zurücksetzen" sichtbar — Komponententest; siehe BUG-5 (Symbol "aktiv" ohne Wirkung)
+- [x] AC-10 Suche über alle Spalten + Gerätename + Kunden-ID — Unit- und Komponententest
+- [x] AC-11 "Letzte Prüfung (Tage)" wirkt zusätzlich, Lagerort-Dropdown entfernt — Unit- und Komponententest
+- [x] AC-12 Filter session-weit, beim Firmen-/Standortwechsel zurückgesetzt — Cookie-Tests; Zurücksetzen über das unveränderte `clearGeraeteFilterState` in `firma-session.ts`
+- [x] AC-13 Prüfberichte-Seite zeigt dieselben Geräte — gleiche Funktion `filtereZeilen` (Unit-Tests); per Code-Review, nicht im Browser bestätigt
+- [x] AC-14 PDF mit genau den gefilterten Geräten, Lagerort im Dateinamen nur bei genau einem — Komponenten- und Unit-Tests
+- [ ] AC-15 Schmales Display: nur die Tabelle wischt seitlich — umgesetzt (`min-w-0`, Scroll-Container, Höhe begrenzt), **auf dem Handy nicht geprüft**
+
+### Edge Cases Status (Umbau)
+- [x] Nicht mehr vorkommende Filterwerte werden ignoriert (Unit-Test) — aber unklare Anzeige, siehe BUG-5
+- [x] Viele Werte: Liste scrollt (max. 300 px), Suchfeld grenzt ein
+- [x] Zeilenumbrüche in Bemerkungen/Serien-Nr. werden vollständig angezeigt (`whitespace-pre-line`/`whitespace-pre`)
+- [x] Cookie-Grenze: Spaltenfilter werden weggelassen, Hinweis erscheint (Unit- und Komponententest)
+- [x] Filter vergleichen den Anzeigetext (Unit-Test)
+- [x] Zusätzlich: alte Cookies (Lagerort, alte Sortierspalten) werden übernommen bzw. auf Standard gesetzt (Unit-Tests)
+- [x] Zusätzlich: Prüfberichte-Seite lädt jetzt die Berichte aller Geräte des Standorts vor dem Filtern — höchstens 500 je 20 Geräte, wie bisher ohne Filter
+- [ ] Zusätzlich: "Letzte Prüfung (Tage)" mit 0 oder ungültigem Wert gilt als aktiver Filter, siehe BUG-6
+
+### Security Audit Results
+- [x] Authentication: `/geraete`, `/geraete/[id]` und eine gefälschte Server-Aktion ohne Sitzung landen bei `/login` (E2E, Chromium + Mobile Safari)
+- [x] Authorization: `generatePdfAction` prüft weiterhin die Rolle und lädt nur Geräte des eigenen Standorts; die Client-IDs bestimmen nur die Auswahl. Nur-Mitarbeitende leitet der Proxy auf jeder anderen Seite um
+- [x] `setGeraeteFilterState` prüft keine Rolle, setzt aber nur das eigene httpOnly-Cookie des Aufrufers — kein Risiko
+- [x] Input validation: Cookie-Inhalt wird beim Lesen geprüft (bekannte Spalten, Modus, nur Text-Werte), sonst verworfen; Werte dienen nur dem Vergleich. Anzeige über React, kein HTML-Einschleusen
+- [x] Lagerort für den Dateinamen kommt vom Client, wird wie bisher bereinigt (`bereinigeFuerDateinamen`) — unverändert gegenüber vorher
+- [x] Keine neuen Daten im Browser: Zeilen enthalten nur, was das PDF ohnehin zeigt, plus Gerätename/Kunden-ID wie bisher
+- [x] Rate limiting: keine neue Schreib-Aktion; das Filter-Cookie wird verzögert (400 ms) geschrieben
+
+### Regression
+- [x] Alle 864 Unit-Tests grün; alle 52 bestehenden E2E-Tests grün (Chromium + Mobile Safari), dazu 6 neue PROJ-3-Tests
+- [x] PDF-Export (PROJ-7): Zeilen-Logik nur verschoben (`zeile.ts`), Export-Tests unverändert grün
+- [x] Prüfberichte-Seite (PROJ-4): Hinweis gilt für jeden Filter; die Suche füllt das eigene Suchfeld der Übersicht nicht mehr vor (bewusst, siehe Implementation Notes)
+
+### Bugs Found
+
+#### BUG-3: Text in einer Zeile markieren öffnet das Gerät
+- **Severity:** Medium
+- **Steps to Reproduce:**
+  1. `/geraete` öffnen
+  2. Mit der Maus einen Scancode oder eine Seriennummer markieren (ziehen oder Doppelklick), um ihn zu kopieren
+  3. Expected: Text ist markiert, Seite bleibt
+  4. Actual: Beim Loslassen löst der Klick auf die Zeile die Navigation zur Detailseite aus (Klick-Handler auf der ganzen Zeile)
+- **Gefunden:** Code-Review (Verhalten von `click` nach Markieren), nicht im Browser bestätigt
+- **Priority:** Fix before deployment (Kopieren von Codes ist Alltag)
+- **Status:** ✅ Behoben (2026-12-22) — ein einfacher Klick wartet 250 ms, ob ein Doppelklick folgt, und navigiert nur, wenn danach kein Text markiert ist
+
+#### BUG-4: Gerät lässt sich nicht mehr in neuem Tab öffnen
+- **Severity:** Low
+- **Steps to Reproduce:**
+  1. `/geraete` öffnen
+  2. Ctrl-Klick oder Mittelklick auf eine Zeile
+  3. Expected: Detailseite in neuem Tab (vorher über den Link "Gerät" möglich)
+  4. Actual: Öffnet im selben Tab bzw. gar nicht (Mittelklick); kein echter Link mehr
+- **Priority:** Fix before deployment (zusammen mit BUG-3 lösbar)
+- **Status:** ✅ Behoben (2026-12-22) — echter Link in der ersten Zelle (Lagerort); Ctrl-/Cmd-Klick und Mittelklick irgendwo in der Zeile öffnen einen neuen Tab
+
+#### BUG-5: Filter mit verschwundenem Wert zeigt "aktiv", wirkt aber nicht
+- **Severity:** Low
+- **Steps to Reproduce:**
+  1. Im Spaltenfilter "Lagerort" nur "Trakt 1" wählen
+  2. Beim einzigen Gerät in Trakt 1 den Lagerort auf "Trakt 2" ändern, zurück zur Liste
+  3. Expected: Filter wirkt nicht mehr und sieht auch nicht mehr aktiv aus
+  4. Actual: Liste zeigt alle Geräte (richtig), aber das Symbol heisst "Filter Lagerort (aktiv)", kein Wert ist angehakt, "Alle Filter zurücksetzen" und auf "Prüfberichte" der Hinweis "Eingeschränkt …" erscheinen (per Komponententest bestätigt)
+- **Priority:** Nice to have
+- **Status:** ✅ Behoben (2026-12-22) — Symbol, "Alle Filter zurücksetzen" und Prüfberichte-Hinweis richten sich nach den wirksamen Filtern (`hatWirksameFilter`, `wirksameSpaltenFilter`)
+
+#### BUG-6: "Letzte Prüfung (Tage)" mit 0 oder ungültigem Wert gilt als aktiver Filter
+- **Severity:** Low
+- **Steps to Reproduce:**
+  1. In "Letzte Prüfung (Tage)" 0 eingeben
+  2. Expected: kein Filter aktiv
+  3. Actual: Liste ungefiltert (richtig), aber "Alle Filter zurücksetzen" und der Prüfberichte-Hinweis erscheinen (per Komponententest bestätigt)
+- **Priority:** Nice to have
+- **Status:** ✅ Behoben (2026-12-22) — `gueltigeTage()`: 0, negative und ungültige Werte zählen nicht als Filter
+
+#### BUG-7: Screenreader liest bei den Zeilen nur "Gerät … öffnen"
+- **Severity:** Low
+- **Steps to Reproduce:**
+  1. Liste mit Screenreader durchgehen
+  2. Expected: Zellinhalte werden vorgelesen, Zeile ist als Link erkennbar
+  3. Actual: `aria-label` auf der Zeile ersetzt deren Namen; ob die Zellen trotzdem gelesen werden, hängt vom Screenreader ab
+- **Gefunden:** Code-Review
+- **Priority:** Nice to have (zusammen mit BUG-3/4 lösbar, z.B. echter Link in einer Zelle)
+- **Status:** ✅ Behoben (2026-12-22) — Zeile ohne `aria-label`/`tabIndex`, die Zellen werden normal gelesen; der Link heisst "<Lagerort> – Gerät <Name> öffnen". Fokus per Tastatur zeigt einen Rahmen um die ganze Zeile (`has-[a:focus-visible]`)
+
+### Summary
+- **Acceptance Criteria:** 14/15 bestanden, 1 nicht geprüft (Handy)
+- **Bugs Found:** 5 total (0 critical, 0 high, 1 medium, 4 low) — alle behoben am 2026-12-22 (9 neue Tests, 873 Unit-Tests grün)
+- **Security:** Pass
+- **Production Ready:** YES — Empfehlung: Klickverhalten (Markieren, neuer Tab) und Handy-Ansicht vor dem Deploy kurz im Browser prüfen
