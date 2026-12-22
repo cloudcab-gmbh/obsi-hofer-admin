@@ -2,6 +2,18 @@
 
 Alle für Nutzer relevanten Änderungen am Admin-Tool. Neueste Version zuerst. Versionen entsprechen den Git-Tags `vX.Y.Z-PROJ-N`.
 
+## [1.17.0] – 2026-12-22 · PROJ-3 Geräteliste
+### Geändert
+- Die Geräteliste zeigt dieselben Spalten wie das Prüfbericht-PDF: Lagerort, Artikel, Typ, Serien-Nr., Scancode, Hersteller, Herstelljahr, Erstgebrauch, Ablegereife, Zubehör und aus dem letzten Prüfbericht Geprüft, Prüfer, Prüfergebnis und Bemerkungen.
+- Jede Spalte lässt sich per Klick auf den Kopf sortieren und wie in Excel nach Werten filtern. Die Filter bleiben bis zum Wechsel von Firma oder Standort erhalten und gelten auch für „Prüfberichte“ und „PDF generieren“. Das Lagerort-Feld oben entfällt, dafür gibt es den Filter in der Spalte.
+- Die Liste nutzt die ganze Breite, der Spaltenkopf bleibt beim Scrollen stehen. Text in den Zeilen lässt sich markieren und kopieren, Strg-Klick öffnet ein Gerät in einem neuen Tab.
+- Auf der Detailseite eines Geräts stehen die Prüfberichte auf breiten Bildschirmen neben den Gerätedaten.
+
+## [1.16.7] – 2026-12-22 · PROJ-7 Unit-Tests unter Windows
+Nur für den Entwickler, im Tool ändert sich nichts.
+### Behoben
+- `npm test` läuft wieder, auch wenn das Terminal im Laufwerk mit kleinem Buchstaben steht (z.B. `d:\`).
+
 ## [1.16.6] – 2026-12-22 · PROJ-7 Schrift und Prüfdatum im PDF
 ### Geändert
 - Prüfbericht-PDF und Zeitnachweis-PDF sind jetzt in Calibri gesetzt. Technisch ist es Carlito, eine freie Schrift, die Calibri gleicht; im PDF-Viewer erscheint sie unter diesem Namen. Fett ist jetzt echtes Fett.

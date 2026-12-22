@@ -2,7 +2,7 @@
 
 ## Status: Deployed
 **Created:** 2026-10-05
-**Last Updated:** 2026-12-22 (Umbau der Geräteliste gebaut, lokal; siehe „Umsetzung Umbau Geräteliste“ — noch nicht getestet im Browser, nicht deployt)
+**Last Updated:** 2026-12-22 (Umbau der Geräteliste deployt, siehe „Nachtrag-Deployment (2026-12-22)“)
 
 ## Dependencies
 - Requires: PROJ-1 (Entra-ID-Login mit Rollen) — für eingeloggte Nutzer mit Rolle Bearbeiter/Freigeber
@@ -349,6 +349,11 @@ Alle 12 Acceptance Criteria erfüllt — die meisten direkt vom Nutzer live best
 - **Commit:** `743906a`, **Tag:** `v1.8.2-PROJ-3`
 - **Keine neuen Umgebungsvariablen**
 - **Verifikation:** Lokaler Produktions-Build und alle 332 Unit-Tests erfolgreich; Vercel-Production-Build "Ready"; `/geraete` antwortet unauthentifiziert weiterhin mit 307 → `/login`.
+
+**Nachtrag-Deployment (2026-12-22): Umbau Geräteliste** (siehe „Umbau Geräteliste“, Tech Design, Implementation Notes und QA Test Results unten)
+- **Tag:** `v1.17.0-PROJ-3`
+- **Keine neuen Umgebungsvariablen**, keine Dataverse-Änderung
+- **Verifikation:** Lokaler Produktions-Build, Lint, Typprüfung und alle 873 Unit-Tests erfolgreich. Klickverhalten (Text markieren, Doppelklick, Strg-Klick) vom Nutzer im Browser bestätigt. Handy-Ansicht mit echten Daten weiterhin nicht geprüft.
 
 ## Tech Design: Umbau Geräteliste (Solution Architect, 2026-12-22)
 
