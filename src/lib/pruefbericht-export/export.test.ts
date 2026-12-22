@@ -214,7 +214,7 @@ describe("generatePruefberichtPdf", () => {
       herstelljahr: "10.2014",
       erstgebrauch: "10.2014",
       ablegereife: "10.2024",
-      geprueft: "03.03.2026",
+      geprueft: "03.03.26",
     });
   });
 

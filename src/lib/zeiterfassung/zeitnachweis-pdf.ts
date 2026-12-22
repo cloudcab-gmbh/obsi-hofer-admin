@@ -1,4 +1,5 @@
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
+import { SCHRIFT_FEATURES, SCHRIFT_NAME } from "@/lib/pdf/grundlage";
 import { formatKalenderdatum, formatMonat, tageDesMonats, wochentagName } from "./datum";
 import { formatGleitzeitTage, formatMinuten, formatMinutenMitVorzeichen } from "./format";
 import { formatArbeitstage, formatPensum, sortiereVersionen, type ArbeitsmodellVersion } from "./soll";
@@ -151,7 +152,7 @@ export function bauePdfDokument(e: ZeitnachweisPdfEingabe): TDocumentDefinitions
     pageSize: "A4",
     pageOrientation: "portrait",
     pageMargins: [SEITENRAND, SEITENRAND, SEITENRAND, 40],
-    defaultStyle: { font: "Roboto", fontSize: 7.5 },
+    defaultStyle: { font: SCHRIFT_NAME, fontFeatures: SCHRIFT_FEATURES, fontSize: 7.5 },
     info: { title: `Zeitnachweis ${e.personName} ${z.monat}` },
     footer: (aktuelleSeite: number, seitenzahl: number): Content => ({
       columns: [

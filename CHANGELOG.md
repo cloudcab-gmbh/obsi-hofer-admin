@@ -2,6 +2,11 @@
 
 Alle für Nutzer relevanten Änderungen am Admin-Tool. Neueste Version zuerst. Versionen entsprechen den Git-Tags `vX.Y.Z-PROJ-N`.
 
+## [1.16.6] – 2026-12-22 · PROJ-7 Schrift und Prüfdatum im PDF
+### Geändert
+- Prüfbericht-PDF und Zeitnachweis-PDF sind jetzt in Calibri gesetzt. Technisch ist es Carlito, eine freie Schrift, die Calibri gleicht; im PDF-Viewer erscheint sie unter diesem Namen. Fett ist jetzt echtes Fett.
+- Im Prüfbericht-PDF steht das Datum in der Spalte „Geprüft“ mit zweistelligem Jahr, z.B. 01.12.26.
+
 ## [1.16.5] – 2026-12-21 · PROJ-21 Offene Korrektur-Anfragen prüfen
 Nur für den Entwickler, im Tool ändert sich nichts.
 ### Neu

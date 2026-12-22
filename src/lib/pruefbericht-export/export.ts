@@ -63,7 +63,9 @@ function formatiereDatum(wert: string | null, nurMonat = false): string | null {
   const tag = String(datum.getUTCDate()).padStart(2, "0");
   const monat = String(datum.getUTCMonth() + 1).padStart(2, "0");
   if (nurMonat) return `${monat}.${datum.getUTCFullYear()}`;
-  return `${tag}.${monat}.${datum.getUTCFullYear()}`;
+  // Prüfdatum ("Geprüft") mit zweistelligem Jahr (Nutzer-Vorgabe 2026-12-22).
+  const jahr2 = String(datum.getUTCFullYear() % 100).padStart(2, "0");
+  return `${tag}.${monat}.${jahr2}`;
 }
 
 function zuExportZeile(geraet: Geraet, pruefbericht: Pruefbericht, artikel: ArtikelInfo | undefined): ExportZeile {

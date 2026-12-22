@@ -312,3 +312,15 @@ Siehe Decision Log → Technical Decisions oben.
 - Code: `ladeVisumDataUrl()` in `src/lib/pruefbericht-export/export.ts` (parallel zur Vorlage geladen), Fusszeile in `pdf-generator.ts`; Tests in `export.test.ts` und `pdf-generator.test.ts`. 426 Unit-Tests, Typecheck und Lint grün. Die Darstellung hat der Nutzer lokal mit der früheren Ablage in `public/` geprüft; das Laden aus SharePoint lokal ebenfalls (2026-10-20). Die frühere Kopie in `public/` ist gelöscht.
 - **Auf Druckqualität verkleinert** (Nutzer-Entscheidung 2026-10-20 nach Sicherheitsabwägung): Wer das PDF erhält, kann eingebettete Bilder herauskopieren. Das Visum wird deshalb beim Export mit `sharp` auf 330 px Breite verkleinert (80 pt bei 300 dpi), nie vergrössert, Format bleibt (JPEG Qualität 85 bzw. PNG). Echte Datei: 1068×207 px / 56 KB → 330×64 px / 5 KB. Ungültige Bilddatei → Export bricht mit Meldung ab. `sharp` (bisher nur indirekt über Next.js installiert) ist jetzt direkte Abhängigkeit.
 - **Status: deployt, aber ausgeschaltet** — `SHAREPOINT_VISUM_PFAD` ist in Vercel Production bewusst nicht gesetzt (geprüft 2026-10-20), Production-PDFs zeigen weder Visum noch "Visum:". Einschalten nach Klärung der Sicherheitsfrage: Variable in Vercel (Production) setzen und neu deployen. Hinweis: Das Visum macht den Bericht nicht fälschungssicher — das leistet erst das Firmen-Siegel (PROJ-9 Phase 2).
+
+### Nachtrag 2026-12-22: Schrift Calibri (Carlito)
+- Das PDF nutzt jetzt **Carlito** statt Roboto (Nutzer-Vorgabe: Calibri). Carlito ist die freie Nachbildung von Calibri mit gleichen Zeichenbreiten und praktisch gleichem Aussehen. Calibri selbst ist lizenziert und darf nicht ins öffentliche Repo (Nutzer-Entscheid 2026-12-22). Im PDF-Viewer heisst die eingebettete Schrift "Carlito".
+- Fett ist jetzt echtes Bold (`Carlito-Bold.ttf`), bisher Roboto Medium.
+- **Ligaturen ausgeschaltet** (`liga`, `clig`): Carlito setzt sonst "ti", "ff" und "fb" als ein Zeichen, und diese Buchstaben fehlten beim Kopieren und Suchen im PDF ("Artkel" statt "Artikel"). Die Spaltenbreiten werden mit derselben Einstellung gemessen.
+- Gilt auch für den Zeitnachweis (PROJ-16), gleiche Grundlage.
+- Code: `SCHRIFT_NAME`, `SCHRIFT_DATEIEN`, `SCHRIFT_FEATURES` in `src/lib/pdf/grundlage.ts`; Schriften und Lizenz (`OFL.txt`) in `public/fonts/Carlito/`, `public/fonts/Roboto/` entfernt.
+- Geprüft: Typecheck und Lint grün; Prüfbericht- und Zeitnachweis-PDF lokal erzeugt, eingebettet sind nur Carlito Regular und Bold, Textauszug vollständig. Die Unit-Tests liefen nicht: Vitest bricht derzeit in jeder Testdatei schon beim Laden ab ("Cannot read properties of undefined (reading 'config')"), auch ohne diese Änderung.
+
+### Nachtrag 2026-12-22: Spalte "Geprüft" mit zweistelligem Jahr
+- Das Prüfdatum steht jetzt als **TT.MM.JJ** im PDF (z.B. `01.12.26` statt `01.12.2026`, Nutzer-Vorgabe). Herstelljahr, Erstgebrauch und Ablegereife bleiben monatsgenau als `MM.JJJJ`.
+- Code: `formatiereDatum()` in `src/lib/pruefbericht-export/export.ts`; Erwartung in `export.test.ts` angepasst. Typecheck und Lint grün; Unit-Tests wegen des Vitest-Ladefehlers (siehe Nachtrag Schrift) nicht ausgeführt.

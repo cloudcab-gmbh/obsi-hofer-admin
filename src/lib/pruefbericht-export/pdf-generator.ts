@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import pdfMake from "pdfmake";
-import { ladeFontBuffer, ladeLogoDataUrl, registriereFontsFallsNoetig, ROBOTO_DATEIEN } from "@/lib/pdf/grundlage";
+import { ladeFontBuffer, ladeLogoDataUrl, registriereFontsFallsNoetig, SCHRIFT_DATEIEN, SCHRIFT_FEATURES, SCHRIFT_NAME } from "@/lib/pdf/grundlage";
 import LineBreaker from "linebreak";
 import PDFDocument from "pdfkit";
 import type { Column, Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
@@ -36,28 +36,28 @@ export type TextMesser = (text: string, fett: boolean, schriftgroesse: number) =
 /**
  * Grobe Schätzung ohne Font-Datei (für reine Unit-Tests der Dokumentstruktur).
  * Im echten Export ersetzt durch `erstelleTextMesser()`, das mit der
- * tatsächlichen Roboto-Schrift misst.
+ * tatsächlichen Schrift (Carlito) misst.
  */
 const geschaetzteTextBreite: TextMesser = (text, fett, schriftgroesse) =>
   text.length * schriftgroesse * (fett ? 0.56 : 0.52);
 
-/** Misst Texte mit den echten Roboto-Fonts über pdfkit (dieselbe Engine, die pdfmake intern zum Rendern nutzt). */
+/** Misst Texte mit den echten Carlito-Fonts über pdfkit (dieselbe Engine, die pdfmake intern zum Rendern nutzt). */
 function erstelleTextMesser(): TextMesser {
   const fonts = ladeFontBuffer();
   // Live-Fund (2026-10-06): ohne `font`-Option lädt pdfkit im Konstruktor
   // seine Standardschrift Helvetica aus node_modules/pdfkit/js/data/
   // Helvetica.afm — eine Datei, die Next.js' Build-Tracer nicht in die
   // Vercel-Funktion übernimmt (ENOENT in Produktion, lokal unauffällig).
-  // Stattdessen direkt Roboto als Startschrift: zur Laufzeit akzeptiert
+  // Stattdessen direkt Carlito als Startschrift: zur Laufzeit akzeptiert
   // pdfkit dafür jede PDFFontSource (auch einen Buffer), die @types/pdfkit
   // deklarieren nur `string` — daher der Cast.
   const doc = new PDFDocument({
     autoFirstPage: false,
-    font: fonts.get(ROBOTO_DATEIEN.normal) as unknown as string,
+    font: fonts.get(SCHRIFT_DATEIEN.normal) as unknown as string,
   });
-  doc.registerFont("normal", fonts.get(ROBOTO_DATEIEN.normal)!);
-  doc.registerFont("fett", fonts.get(ROBOTO_DATEIEN.bold)!);
-  return (text, fett, schriftgroesse) => doc.font(fett ? "fett" : "normal").fontSize(schriftgroesse).widthOfString(text);
+  doc.registerFont("normal", fonts.get(SCHRIFT_DATEIEN.normal)!);
+  doc.registerFont("fett", fonts.get(SCHRIFT_DATEIEN.bold)!);
+  return (text, fett, schriftgroesse) => doc.font(fett ? "fett" : "normal").fontSize(schriftgroesse).widthOfString(text, { features: SCHRIFT_FEATURES });
 }
 
 const SEITENBREITE_QUER = 841.89; // A4 quer, pt
@@ -316,7 +316,7 @@ export function buildDocumentDefinition(input: PdfBuildInput): TDocumentDefiniti
     pageSize: "A4",
     pageOrientation: "landscape",
     pageMargins: [SEITENRAND, SEITENRAND, SEITENRAND, SEITENRAND],
-    defaultStyle: { font: "Roboto", fontSize: 9 },
+    defaultStyle: { font: SCHRIFT_NAME, fontFeatures: SCHRIFT_FEATURES, fontSize: 9 },
     // Fusszeile innerhalb des unteren Seitenrands — ändert damit weder
     // Spaltenbreiten noch Seitenumbrüche des Berichts. Seitenzahl "Seite X von Y"
     // mittig, rechts "Visum:" mit der Unterschrift (Nutzer-Vorgaben 2026-10-20);

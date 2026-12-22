@@ -247,3 +247,6 @@ Hinweis (kein Bug, laut Spec gewollt): Unplausible Paare (über 14 h oder Gehen 
 
 ## Deployment
 
+
+### Nachtrag 2026-12-22: Schrift Calibri (Carlito)
+- Der Zeitnachweis nutzt wie der Prüfbericht jetzt **Carlito** (freie Nachbildung von Calibri) statt Roboto, mit ausgeschalteten Ligaturen. Details im Nachtrag vom 2026-12-22 in PROJ-7.

@@ -7,12 +7,25 @@ import type { TDocumentDefinitions } from "pdfmake/interfaces";
 // Export (PROJ-7) und den Zeitnachweis (PROJ-16) — aus pdf-generator.ts
 // herausgelöst, unverändert.
 
-export const ROBOTO_DATEIEN = {
-  normal: "Roboto-Regular.ttf",
-  bold: "Roboto-Medium.ttf",
-  italics: "Roboto-Italic.ttf",
-  bolditalics: "Roboto-MediumItalic.ttf",
+// Schrift: Carlito, die freie Nachbildung von Calibri (gleiche Zeichenbreiten,
+// SIL Open Font License, siehe public/fonts/Carlito/OFL.txt). Calibri selbst
+// ist lizenziert und darf nicht ins öffentliche Repo (Nutzer-Entscheid 2026-12-22).
+export const SCHRIFT_NAME = "Carlito";
+
+export const SCHRIFT_DATEIEN = {
+  normal: "Carlito-Regular.ttf",
+  bold: "Carlito-Bold.ttf",
+  italics: "Carlito-Italic.ttf",
+  bolditalics: "Carlito-BoldItalic.ttf",
 } as const;
+
+/**
+ * Ligaturen aus: Carlito setzt sonst "ti", "ff", "fb" usw. als ein Zeichen,
+ * und diese Buchstaben fehlen dann beim Kopieren und Suchen im PDF
+ * ("Artkel" statt "Artikel"). fontkit schaltet Features nur über ein Objekt
+ * mit `false` ab; die pdfmake-Typen kennen nur die Array-Form, daher der Cast.
+ */
+export const SCHRIFT_FEATURES = { liga: false, clig: false } as unknown as PDFKit.Mixins.OpenTypeFeatures[];
 
 // pdfmakes öffentliche TypeScript-Typen (@types/pdfmake) bilden nur die
 // browserseitige VFS-API ab (`addVirtualFileSystem`, als "nur im Browser
@@ -33,8 +46,8 @@ let fontBuffer: Map<string, Buffer> | null = null;
 export function ladeFontBuffer(): Map<string, Buffer> {
   if (!fontBuffer) {
     fontBuffer = new Map();
-    for (const dateiname of new Set(Object.values(ROBOTO_DATEIEN))) {
-      fontBuffer.set(dateiname, readFileSync(path.join(process.cwd(), "public", "fonts", "Roboto", dateiname)));
+    for (const dateiname of new Set(Object.values(SCHRIFT_DATEIEN))) {
+      fontBuffer.set(dateiname, readFileSync(path.join(process.cwd(), "public", "fonts", "Carlito", dateiname)));
     }
   }
   return fontBuffer;
@@ -67,7 +80,7 @@ export function registriereFontsFallsNoetig(): void {
     pdfMakeMitVirtualFs.virtualfs.writeFileSync(dateiname, buffer);
   }
 
-  pdfMake.setFonts({ Roboto: { ...ROBOTO_DATEIEN } });
+  pdfMake.setFonts({ [SCHRIFT_NAME]: { ...SCHRIFT_DATEIEN } });
   // Wir laden ausschliesslich Fonts/Bilder aus der VFS bzw. als Data-URL —
   // echter Zugriff auf lokale Dateien oder entfernte URLs durch pdfmake
   // selbst wird deshalb hart unterbunden (auch als Schutz gegen SSRF/
