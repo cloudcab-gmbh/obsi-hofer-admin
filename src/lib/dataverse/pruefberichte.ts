@@ -136,29 +136,11 @@ export async function getPruefbericht(id: string): Promise<Pruefbericht> {
   return mapPruefbericht(raw);
 }
 
-// Für die Geräteliste (PROJ-3): Bemerkung des jeweils aktuellsten aktiven
-// Prüfberichts pro Gerät, in einem gebatchten Abruf statt einer Anfrage pro
-// Gerät. `listPruefberichteForGeraete` liefert bereits nach Prüfdatum
-// absteigend sortiert — der erste Treffer pro geraetId ist daher der
-// aktuellste (bei exakt gleichem Prüfdatum hier ohne das createdon-
-// Tie-Breaking aus `getAktuellsterAktiverPruefbericht`, da das für eine
-// reine Anzeige-Spalte keinen praktischen Unterschied macht).
-export async function getAktuelleBemerkungenForGeraete(geraetIds: string[]): Promise<Map<string, string | null>> {
-  const berichte = await listPruefberichteForGeraete(geraetIds, { includeStorniert: false });
-
-  const bemerkungen = new Map<string, string | null>();
-  for (const bericht of berichte) {
-    if (!bemerkungen.has(bericht.geraetId)) {
-      bemerkungen.set(bericht.geraetId, bericht.bemerkungen);
-    }
-  }
-  return bemerkungen;
-}
-
-// Für PROJ-7 (PDF-Export): vollständiger aktuellster aktiver Prüfbericht pro
-// Gerät, gebatcht wie `getAktuelleBemerkungenForGeraete`. Geräte ohne aktiven
-// Prüfbericht fehlen bewusst in der Map (siehe PROJ-7 Product Decisions:
-// werden aus dem PDF ausgeschlossen, nicht mit leeren Feldern angezeigt).
+// Für PROJ-7 (PDF-Export) und die Geräteliste (PROJ-3): vollständiger
+// aktuellster aktiver Prüfbericht pro Gerät, in einem gebatchten Abruf statt
+// einer Anfrage pro Gerät. Geräte ohne aktiven Prüfbericht fehlen in der Map —
+// das PDF schliesst sie aus (PROJ-7 Product Decisions), die Geräteliste zeigt
+// sie mit leeren Prüfspalten.
 export async function getAktuellstePruefberichteForGeraete(geraetIds: string[]): Promise<Map<string, Pruefbericht>> {
   const berichte = await listPruefberichteForGeraete(geraetIds, { includeStorniert: false });
 

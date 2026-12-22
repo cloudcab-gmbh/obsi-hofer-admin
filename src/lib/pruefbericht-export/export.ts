@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import type { ArtikelInfo, Geraet } from "@/lib/dataverse/geraete";
+import type { Geraet } from "@/lib/dataverse/geraete";
 import { listArtikelByIds } from "@/lib/dataverse/geraete";
 import { getAktuellstePruefberichteForGeraete, type Pruefbericht } from "@/lib/dataverse/pruefberichte";
 import { SharePointError } from "@/lib/sharepoint/errors";
@@ -9,6 +9,7 @@ import { baueSignaturVermerk, ermittleSignaturKonfiguration } from "@/lib/pdf-si
 import { signierePdf } from "@/lib/pdf-signatur/signiere-pdf";
 import { holeZeitstempel } from "@/lib/pdf-signatur/zeitstempel";
 import type { ExportZeile } from "./feld-mapping";
+import { baueExportZeile } from "./zeile";
 
 export class ExportFehler extends Error {
   constructor(message: string) {
@@ -40,54 +41,6 @@ function buildDateiname(firmaName: string, standortName: string | null, lagerort
   const standort = standortName ? ` - ${bereinigeFuerDateinamen(standortName)}` : "";
   const zusatz = lagerortFilter ? ` - ${bereinigeFuerDateinamen(lagerortFilter)}` : "";
   return `${heutigesDatum()} Prüfbericht Absturzsicherungen - ${bereinigeFuerDateinamen(firmaName)}${standort}${zusatz}.pdf`;
-}
-
-// Live-Fund (2026-10-06): Dataverse liefert Datumsfelder als volle ISO-
-// Zeitstempel ("2014-10-31T00:00:00Z"), die unformatiert roh im PDF
-// erschienen. Wird als gültiges Datum erkannt → de-CH-Format (31.10.2014,
-// gleiche Konvention wie formatDatum() im übrigen Tool); alles andere
-// (z.B. ein bereits anders formatierter Legacy-Wert wie "01.2017")
-// unverändert übernehmen, statt es fälschlich zu verwerfen.
-//
-// Herstelljahr/Erstgebrauch/Ablegereife sind fachlich nur monatsgenau
-// (Nutzer-Vorgabe 2026-10-06) → nurMonat: "MM.YYYY" statt "TT.MM.YYYY".
-function formatiereDatum(wert: string | null, nurMonat = false): string | null {
-  if (!wert) return null;
-  const datum = new Date(wert);
-  if (Number.isNaN(datum.getTime())) return wert;
-  // UTC-Getter statt toLocaleDateString(): Dataverse liefert reine
-  // Kalenderdaten als Mitternacht-UTC-Zeitstempel — mit lokalen Gettern
-  // könnte der Servertimezone das Datum je nach Offset auf den Vor-/Folgetag
-  // verschieben, und toLocaleDateString füllte einstellige Tage/Monate
-  // inkonsistent nicht mit führender Null auf ("3.3.2026" statt "03.03.2026").
-  const tag = String(datum.getUTCDate()).padStart(2, "0");
-  const monat = String(datum.getUTCMonth() + 1).padStart(2, "0");
-  if (nurMonat) return `${monat}.${datum.getUTCFullYear()}`;
-  // Prüfdatum ("Geprüft") mit zweistelligem Jahr (Nutzer-Vorgabe 2026-12-22).
-  const jahr2 = String(datum.getUTCFullYear() % 100).padStart(2, "0");
-  return `${tag}.${monat}.${jahr2}`;
-}
-
-function zuExportZeile(geraet: Geraet, pruefbericht: Pruefbericht, artikel: ArtikelInfo | undefined): ExportZeile {
-  return {
-    lagerort: geraet.lagerort,
-    invNr: geraet.name,
-    artikel: artikel?.bezeichnung ?? null,
-    typ: artikel?.typ ?? null,
-    dimension: artikel?.dimension ?? null,
-    serienummer: geraet.serienummer,
-    barcode: geraet.barcode,
-    hersteller: artikel?.hersteller ?? null,
-    herstelljahr: formatiereDatum(geraet.herstelljahr, true),
-    erstgebrauch: formatiereDatum(geraet.erstgebrauch, true),
-    ablegereife: formatiereDatum(geraet.ablegereife, true),
-    zubehoer: geraet.zubehoer,
-    kundenId: geraet.kundenId,
-    geprueft: formatiereDatum(pruefbericht.pruefdatum),
-    pruefer: pruefbericht.pruefer,
-    pruefergebnis: pruefbericht.ergebnis,
-    bemerkungen: pruefbericht.bemerkungen,
-  };
 }
 
 const textVergleich = new Intl.Collator("de-CH", { numeric: true, sensitivity: "base" });
@@ -212,7 +165,7 @@ export async function generatePruefberichtPdf(params: GeneratePdfParams): Promis
 
   const zeilen = sortiereExportZeilen(
     geraeteMitPruefbericht.map((geraet) =>
-      zuExportZeile(
+      baueExportZeile(
         geraet,
         // Vorhandensein bereits oben via `geraeteMitPruefbericht`-Filter sichergestellt.
         pruefberichte.get(geraet.id)!,

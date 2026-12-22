@@ -56,16 +56,24 @@ export default async function GeraetDetailPage({ params }: { params: Promise<{ i
     );
   }
 
+  // Auf breiten Bildschirmen Gerät links, Prüfberichte rechts daneben
+  // (Nutzerwunsch 2026-12-22); schmaler untereinander wie bisher.
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
+    <main className="mx-auto max-w-2xl px-4 py-8 lg:max-w-7xl">
       <Link href={backHref} className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />
         Zurück zur Liste
       </Link>
-      <h1 className="mb-6 text-xl font-semibold">{geraet.name ?? "Gerät"}</h1>
-      <GeraetForm geraet={geraet} standort={standort} firma={firma} artikel={artikel} backHref={backHref} />
-      <div className="mt-10">
-        <PruefberichtHistorie geraetId={geraet.id} berichte={pruefberichte} />
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
+        <div className="min-w-0">
+          {/* Auf breiten Bildschirmen so hoch wie die Kopfzeile "Prüfberichte"
+              (Knopf h-9 + Abstand 3), damit beide Karten auf gleicher Höhe beginnen. */}
+          <h1 className="mb-6 text-xl font-semibold lg:mb-3 lg:flex lg:h-9 lg:items-center">{geraet.name ?? "Gerät"}</h1>
+          <GeraetForm geraet={geraet} standort={standort} firma={firma} artikel={artikel} backHref={backHref} />
+        </div>
+        <div className="min-w-0">
+          <PruefberichtHistorie geraetId={geraet.id} berichte={pruefberichte} />
+        </div>
       </div>
     </main>
   );

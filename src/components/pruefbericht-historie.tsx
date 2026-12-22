@@ -18,7 +18,7 @@ export function PruefberichtHistorie({ geraetId, berichte }: { geraetId: string;
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Prüfberichte</h2>
+        <h2 className="text-xl font-semibold">Prüfberichte</h2>
         <Button asChild size="sm">
           <Link href={`/pruefberichte/neu?geraetId=${geraetId}`}>Neuer Prüfbericht</Link>
         </Button>

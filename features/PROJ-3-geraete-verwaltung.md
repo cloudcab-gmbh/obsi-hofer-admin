@@ -2,7 +2,7 @@
 
 ## Status: Deployed
 **Created:** 2026-10-05
-**Last Updated:** 2026-12-22 (Refine: Umbau der Geräteliste, siehe Abschnitt „Umbau Geräteliste“ — geplant, noch nicht gebaut)
+**Last Updated:** 2026-12-22 (Umbau der Geräteliste gebaut, lokal; siehe „Umsetzung Umbau Geräteliste“ — noch nicht getestet im Browser, nicht deployt)
 
 ## Dependencies
 - Requires: PROJ-1 (Entra-ID-Login mit Rollen) — für eingeloggte Nutzer mit Rolle Bearbeiter/Freigeber
@@ -64,7 +64,7 @@
 - Zugriff nur für eingeloggte Nutzer mit Rolle Bearbeiter oder Freigeber (PROJ-1)
 
 ## Umbau Geräteliste (Refine 2026-12-22)
-*Geplant, noch nicht gebaut. Ersetzt Spalten, Lagerort-Dropdown und Spaltenkopf-Sortierung der heutigen Liste; Firma/Standort-Kontext, Detailseite und Bearbeitung bleiben unverändert.*
+*Gebaut 2026-12-22 (lokal, siehe Implementation Notes), noch nicht deployt. Ersetzt Spalten, Lagerort-Dropdown und Spaltenkopf-Sortierung der heutigen Liste; Firma/Standort-Kontext, Detailseite und Bearbeitung bleiben unverändert.*
 
 **Spalten (fest, in dieser Reihenfolge = Standard-Vorlage `Kunden/_PBVorlage`):**
 Lagerort · Artikel · Typ · Serien-Nr. · Scancode · Hersteller · Herstelljahr · Erstgebrauch · Ablegereife · Zubehör · Geprüft · Prüfer · Prüfergebnis · Bemerkungen
@@ -412,3 +412,20 @@ Geladen wird wie heute für den aktuellen Standort, plus die Artikeldaten (eine 
 - Prüfberichte-Seite (PROJ-4) — filtert mit der gemeinsamen Funktion
 - PDF-Export (PROJ-7) — gibt seine Zeilen-Logik frei, Verhalten unverändert
 - Filter-Cookie — erweitert, mit Übernahme alter Werte
+
+## Implementation Notes: Umbau Geräteliste (Frontend, 2026-12-22)
+Lokal gebaut, noch nicht committet/deployt. Kein `/backend` nötig: keine neue Dataverse-Abfrage, nur bestehende Funktionen.
+
+- **Gemeinsame Zeilen-Logik:** `src/lib/pruefbericht-export/zeile.ts` (`baueExportZeile`, `formatiereDatum`) aus `export.ts` herausgelöst; PDF und Liste nutzen sie. Ohne Prüfbericht bleiben die Prüffelder leer (nur in der Liste möglich).
+- **Liste als reine Funktionen:** `src/lib/geraete-liste.ts` — `GERAETE_SPALTEN` (14 Spalten), `baueGeraeteZeile` (Anzeigetext + Sortier-Zeitstempel der Datumsspalten), `filtereZeilen` (Spaltenfilter UND, Suche über alle Spalten + Gerätename + Kunden-ID, "Letzte Prüfung (Tage)" wie bisher auf dem Gerätefeld), `wirksameSpaltenFilter` (verschwundene Werte ignorieren), `sortiereZeilen` (Datum chronologisch, Text de-CH natürlich, leer am Ende, stabil), `spaltenFilterAusAuswahl` (kürzere Form "nur"/"ohne"), `einzigerGefilterterLagerort` (PDF-Dateiname), `aktuellstePruefberichte`.
+- **Laden:** `src/lib/geraete-liste-laden.ts` (`ladeGeraeteZeilen`) — Geräte des Standorts + aktuellster aktiver Prüfbericht + Artikel (gebündelt, parallel). Die Prüfberichte-Seite übergibt den aktuellsten Bericht aus den ohnehin geladenen Berichten, lädt also nur die Artikel zusätzlich.
+- **UI:** `src/components/geraete-liste.tsx` neu (14 Spalten, Sortierknopf + Filter je Kopf, Zeile per Klick/Enter → Detailseite, Gerätename als Tooltip und Screenreader-Label, Prüfergebnis als Badge, Artikel/Zubehör/Bemerkungen umbrechend, "Alle Filter zurücksetzen", Hinweis bei zu grossem Filter); `src/components/spalten-filter.tsx` neu (Popover + Command + Checkbox: Suchfeld, "Alle auswählen/abwählen" für die sichtbaren Werte, "(Leer)", "Filter entfernen", wirkt sofort). Seite `/geraete` jetzt `max-w-[1600px]`; die Tabelle scrollt seitlich in ihrem Container.
+- **Filter-Cookie:** `geraete-filter-session.ts` speichert `spaltenFilter` statt `lagerort`; alter `lagerort` → Lagerort-Spaltenfilter; alte Sortierspalten → Standard "Geprüft" absteigend. Über ~3800 Zeichen (URL-kodiert) werden die Spaltenfilter weggelassen, `setGeraeteFilterState` meldet `spaltenFilterGespeichert: false`.
+- **Prüfberichte-Seite (PROJ-4):** filtert mit `filtereZeilen` (alle Filter inkl. Suche); Hinweis gilt jetzt für jeden aktiven Filter. Die Suche wird nicht mehr ins eigene Suchfeld der Übersicht übernommen, da sie nun schon die Geräte einschränkt (sonst hätte z.B. eine Lagerort-Suche dort alle Berichte ausgeblendet).
+- **Entfernt:** `matchesGeraeteFilter`, `sortiereGeraete`, `GERAETE_SORT_SPALTEN` (in `geraete.ts`), `getAktuelleBemerkungenForGeraete` (Tests auf `getAktuellstePruefberichteForGeraete` umgestellt), Lagerort-Dropdown.
+- **Tests:** neu `src/lib/geraete-liste.test.ts`, neu geschrieben `geraete-liste.test.tsx` und `geraete-filter-session.test.ts`. 864 Unit-Tests, Typecheck, Lint und Production-Build grün.
+- **Anpassungen nach Browser-Test des Nutzers (2026-12-22, lokal):**
+  - Geräteliste nutzt die volle Fensterbreite (statt max. 1600 px), Zellen mit engerem Innenabstand (`px-2`); Mindestbreite Artikel/Zubehör `min-w-32`, Bemerkungen `min-w-48`.
+  - Tabellenhöhe auf das Fenster begrenzt (`sm:max-h-[calc(100dvh-15rem)]`, Handy `max-h-[75dvh]`): Die Tabelle scrollt in sich, Kopfzeile bleibt stehen (sticky), die seitliche Bildlaufleiste ist ohne Herunterscrollen sichtbar.
+  - Detailseite `/geraete/[id]`: ab 1024 px Gerät links, Prüfberichte rechts daneben (bisher darunter), Seite bis 1280 px breit; Gerätename steht in der linken Spalte auf Höhe der Kopfzeile "Prüfberichte", damit beide Karten gleich hoch beginnen; "Prüfberichte" jetzt 20 px wie der Gerätename. Ausnahme: Bei stornierten Berichten schiebt "Auch stornierte anzeigen" die Tabelle um eine Zeile nach unten.
+- Vom Nutzer im Browser mit echten Daten geprüft und freigegeben (2026-12-22). **Offen:** `/qa`, danach Deploy.

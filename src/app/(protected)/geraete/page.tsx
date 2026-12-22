@@ -1,5 +1,6 @@
-import { listGeraeteForStandorte, type Geraet } from "@/lib/dataverse/geraete";
-import { getAktuelleBemerkungenForGeraete } from "@/lib/dataverse/pruefberichte";
+import { listGeraeteForStandorte } from "@/lib/dataverse/geraete";
+import type { GeraeteZeile } from "@/lib/geraete-liste";
+import { ladeGeraeteZeilen } from "@/lib/geraete-liste-laden";
 import { ladeArbeitskontext, type Arbeitskontext } from "@/lib/arbeitskontext";
 import { getGeraeteFilterState } from "@/lib/geraete-filter-session";
 import { GeraeteListe } from "@/components/geraete-liste";
@@ -8,8 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export default async function GeraetePage() {
   let kontext: Arbeitskontext | null = null;
-  let geraete: Geraet[] = [];
-  let pruefberichtBemerkungen = new Map<string, string | null>();
+  let zeilen: GeraeteZeile[] = [];
   let loadError: string | null = null;
 
   const initialFilter = await getGeraeteFilterState();
@@ -17,8 +17,8 @@ export default async function GeraetePage() {
     kontext = await ladeArbeitskontext();
     // PROJ-10: nur die Geräte des aktuellen Standorts.
     if (kontext.zustand === "bereit") {
-      geraete = await listGeraeteForStandorte([kontext.standort.id]);
-      pruefberichtBemerkungen = await getAktuelleBemerkungenForGeraete(geraete.map((g) => g.id));
+      // PROJ-3 Umbau: Spalten wie im Prüfbericht-PDF (Artikel + aktuellster Prüfbericht).
+      zeilen = await ladeGeraeteZeilen(await listGeraeteForStandorte([kontext.standort.id]));
     }
   } catch {
     loadError = "Die Gerätedaten konnten nicht geladen werden.";
@@ -29,7 +29,7 @@ export default async function GeraetePage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main className="w-full px-4 py-8">
       <h1 className="mb-6 text-xl font-semibold">Geräte-Verwaltung</h1>
 
       {loadError || !kontext ? (
@@ -41,9 +41,8 @@ export default async function GeraetePage() {
           // Neu aufbauen bei Standortwechsel, sonst behält der Client-State die
           // Filter des vorherigen Standorts (der Cookie wird serverseitig geleert).
           key={kontext.standort.id}
-          geraete={geraete}
+          zeilen={zeilen}
           initialFilter={initialFilter}
-          pruefberichtBemerkungen={pruefberichtBemerkungen}
         />
       )}
     </main>

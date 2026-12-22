@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { listGeraeteForStandorte, matchesGeraeteFilter } from "@/lib/dataverse/geraete";
+import { listGeraeteForStandorte } from "@/lib/dataverse/geraete";
+import { aktuellstePruefberichte, filtereZeilen, hatAktiveFilter } from "@/lib/geraete-liste";
+import { ladeGeraeteZeilen } from "@/lib/geraete-liste-laden";
 import { listPruefberichteForGeraete, type Pruefbericht } from "@/lib/dataverse/pruefberichte";
 import { ladeArbeitskontext, type Arbeitskontext } from "@/lib/arbeitskontext";
 import { getGeraeteFilterState } from "@/lib/geraete-filter-session";
@@ -15,29 +17,27 @@ export default async function PruefberichteUebersichtPage() {
   let geraetNamen = new Map<string, string>();
   let loadError: string | null = null;
 
-  // Lagerort/Letzte-Prüfung aus dem auf /geraete gewählten Filter schränken
-  // auch hier die betroffenen Geräte ein (Nutzerwunsch 2026-10-05) — die
-  // Suche selbst wird stattdessen nur als Vorschlagswert ins eigene Suchfeld
-  // der Übersicht übernommen, da dort (anders als die übrigen) ohnehin ein
-  // eigenes, unabhängig änderbares Suchfeld existiert.
-  const geraeteEingeschraenkt = Boolean(filter.lagerort || filter.letztePruefungTage);
+  // Der auf /geraete gewählte Filter (Suche, Spaltenfilter, Letzte Prüfung)
+  // schränkt auch hier die Geräte ein — dieselbe Filter-Funktion wie die
+  // Geräteliste (Nutzerwunsch 2026-10-05, alle Filter seit dem Umbau 2026-12-22).
+  // Die Suche wirkt damit auf die Geräte; das Suchfeld der Übersicht startet leer.
+  const geraeteEingeschraenkt = hatAktiveFilter(filter);
 
   try {
     kontext = await ladeArbeitskontext();
     // PROJ-10: nur Prüfberichte von Geräten des aktuellen Standorts.
     if (kontext.zustand === "bereit") {
-      const geraete = (await listGeraeteForStandorte([kontext.standort.id])).filter((g) =>
-        matchesGeraeteFilter(g, {
-          suche: "",
-          lagerort: filter.lagerort,
-          letztePruefungTage: filter.letztePruefungTage,
-        })
-      );
-      geraetNamen = new Map(geraete.map((g) => [g.id, g.name ?? "(ohne Name)"]));
-      berichte = await listPruefberichteForGeraete(
-        geraete.map((g) => g.id),
+      const alleGeraete = await listGeraeteForStandorte([kontext.standort.id]);
+      const alleBerichte = await listPruefberichteForGeraete(
+        alleGeraete.map((g) => g.id),
         { includeStorniert: true }
       );
+      // Aktuellster Prüfbericht aus den ohnehin geladenen Berichten, nur die Artikel kommen dazu.
+      const zeilen = await ladeGeraeteZeilen(alleGeraete, aktuellstePruefberichte(alleBerichte));
+      const sichtbar = new Set(filtereZeilen(zeilen, filter).map((z) => z.id));
+      const geraete = alleGeraete.filter((g) => sichtbar.has(g.id));
+      geraetNamen = new Map(geraete.map((g) => [g.id, g.name ?? "(ohne Name)"]));
+      berichte = alleBerichte.filter((b) => sichtbar.has(b.geraetId));
     }
   } catch {
     loadError = "Die Prüfberichte konnten nicht geladen werden.";
@@ -57,7 +57,7 @@ export default async function PruefberichteUebersichtPage() {
           <Link href="/geraete" className="font-medium text-primary underline-offset-2 hover:underline">
             Geräte
           </Link>{" "}
-          gewählten Filter (Lagerort/Letzte Prüfung).
+          gewählten Filter.
         </p>
       )}
 
@@ -70,7 +70,6 @@ export default async function PruefberichteUebersichtPage() {
           key={kontext.standort.id}
           berichte={berichte}
           geraetNamen={geraetNamen}
-          initialSuche={filter.suche}
         />
       )}
     </main>

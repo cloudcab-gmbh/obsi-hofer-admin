@@ -14,7 +14,7 @@ vi.mock("./records", () => ({
 
 import {
   createPruefbericht,
-  getAktuelleBemerkungenForGeraete,
+  getAktuellstePruefberichteForGeraete,
   getAktuellsterAktiverPruefbericht,
   getPruefbericht,
   listPruefberichteForGeraet,
@@ -338,14 +338,14 @@ describe("stornierePruefbericht", () => {
   });
 });
 
-describe("getAktuelleBemerkungenForGeraete", () => {
+describe("getAktuellstePruefberichteForGeraete", () => {
   it("returns an empty map without querying Dataverse for an empty id list", async () => {
-    const result = await getAktuelleBemerkungenForGeraete([]);
+    const result = await getAktuellstePruefberichteForGeraete([]);
     expect(result).toEqual(new Map());
     expect(listRecords).not.toHaveBeenCalled();
   });
 
-  it("maps each Gerät to the Bemerkung of its most recent active Bericht", async () => {
+  it("maps each Gerät to its most recent active Bericht", async () => {
     listRecords.mockResolvedValue({
       records: [
         rawBericht({ bmvcc_pruefberichtid: "neu", bmvcc_inspectiondate: "2026-03-01", bmvcc_remark: "Neuester" }),
@@ -360,16 +360,17 @@ describe("getAktuelleBemerkungenForGeraete", () => {
       nextPageCursor: null,
     });
 
-    const result = await getAktuelleBemerkungenForGeraete([GERAET_ID, GERAET_ID_2]);
+    const result = await getAktuellstePruefberichteForGeraete([GERAET_ID, GERAET_ID_2]);
 
-    expect(result.get(GERAET_ID)).toBe("Neuester");
-    expect(result.get(GERAET_ID_2)).toBe("Anderes Gerät");
+    expect(result.get(GERAET_ID)?.id).toBe("neu");
+    expect(result.get(GERAET_ID)?.bemerkungen).toBe("Neuester");
+    expect(result.get(GERAET_ID_2)?.bemerkungen).toBe("Anderes Gerät");
   });
 
   it("only considers non-stornierte Berichte", async () => {
     listRecords.mockResolvedValue({ records: [], nextPageCursor: null });
 
-    await getAktuelleBemerkungenForGeraete([GERAET_ID]);
+    await getAktuellstePruefberichteForGeraete([GERAET_ID]);
 
     const filterArg = listRecords.mock.calls[0][1].filter as string;
     expect(filterArg).toContain("bmvcc_isarchived eq false");
@@ -378,7 +379,7 @@ describe("getAktuelleBemerkungenForGeraete", () => {
   it("leaves a Gerät without any active Bericht out of the map", async () => {
     listRecords.mockResolvedValue({ records: [], nextPageCursor: null });
 
-    const result = await getAktuelleBemerkungenForGeraete([GERAET_ID]);
+    const result = await getAktuellstePruefberichteForGeraete([GERAET_ID]);
 
     expect(result.has(GERAET_ID)).toBe(false);
   });
