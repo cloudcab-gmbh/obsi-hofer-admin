@@ -147,18 +147,30 @@ export function wirksameSpaltenFilter(zeilen: GeraeteZeile[], spaltenFilter: Spa
   return wirksam;
 }
 
-export function hatAktiveFilter(filter: GeraeteListenFilter): boolean {
-  return Boolean(filter.suche.trim() || filter.letztePruefungTage || Object.keys(filter.spaltenFilter).length > 0);
+/** Anzahl Tage des Filters "Letzte Prüfung (Tage)", oder `null`, wenn leer, 0 oder ungültig (wirkt dann nicht). */
+export function gueltigeTage(wert: string): number | null {
+  const tage = Number(wert);
+  return wert.trim() && Number.isFinite(tage) && tage > 0 ? tage : null;
+}
+
+/**
+ * Ob ein Filter tatsächlich etwas einschränkt (QA BUG-5/6, 2026-12-22): Spaltenfilter
+ * mit nicht mehr vorkommenden Werten und ein ungültiger Tage-Wert zählen nicht.
+ * Steuert "Alle Filter zurücksetzen" und den Hinweis auf der Prüfberichte-Seite.
+ */
+export function hatWirksameFilter(zeilen: GeraeteZeile[], filter: GeraeteListenFilter): boolean {
+  return Boolean(
+    filter.suche.trim() ||
+      gueltigeTage(filter.letztePruefungTage) !== null ||
+      Object.keys(wirksameSpaltenFilter(zeilen, filter.spaltenFilter)).length > 0
+  );
 }
 
 export function filtereZeilen(zeilen: GeraeteZeile[], filter: GeraeteListenFilter, heute = new Date()): GeraeteZeile[] {
   const spaltenFilter = wirksameSpaltenFilter(zeilen, filter.spaltenFilter);
   const suchbegriff = filter.suche.trim().toLowerCase();
-  const tage = Number(filter.letztePruefungTage);
-  const stichtag =
-    filter.letztePruefungTage && Number.isFinite(tage) && tage > 0
-      ? new Date(heute.getTime() - tage * 24 * 60 * 60 * 1000)
-      : null;
+  const tage = gueltigeTage(filter.letztePruefungTage);
+  const stichtag = tage !== null ? new Date(heute.getTime() - tage * 24 * 60 * 60 * 1000) : null;
 
   return zeilen.filter((zeile) => {
     for (const key of SPALTEN_KEYS) {

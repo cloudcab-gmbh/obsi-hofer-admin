@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ import {
   einzigerGefilterterLagerort,
   filtereZeilen,
   GERAETE_SPALTEN,
-  hatAktiveFilter,
+  hatWirksameFilter,
   sortiereZeilen,
   werteDerSpalte,
   type GeraeteSortierung,
@@ -25,6 +26,7 @@ import {
   type SpaltenFilter,
   type SpaltenFilterMap,
   type SpaltenKey,
+  wirksameSpaltenFilter,
 } from "@/lib/geraete-liste";
 import { setGeraeteFilterState, type GeraeteFilterState } from "@/lib/geraete-filter-session";
 import { generatePdfAction } from "@/app/(protected)/geraete/actions";
@@ -122,7 +124,10 @@ export function GeraeteListe({
     () => sortiereZeilen(filtereZeilen(zeilen, filter), sortierung),
     [zeilen, filter, sortierung]
   );
-  const filterAktiv = hatAktiveFilter(filter);
+  // Nur Filter, die tatsächlich wirken, gelten als aktiv (QA BUG-5/6): Werte, die
+  // nicht mehr vorkommen, und ein ungültiger Tage-Wert zählen nicht.
+  const filterAktiv = hatWirksameFilter(zeilen, filter);
+  const wirksameFilter = useMemo(() => wirksameSpaltenFilter(zeilen, spaltenFilter), [zeilen, spaltenFilter]);
 
   // Erster Klick auf eine Spalte sortiert aufsteigend, jeder weitere kehrt die Richtung um.
   function handleSortieren(spalte: SpaltenKey) {
@@ -148,8 +153,41 @@ export function GeraeteListe({
     setSpaltenFilter({});
   }
 
-  function oeffneGeraet(id: string) {
-    router.push(`/geraete/${id}`);
+  // Die ganze Zeile öffnet das Gerät (Spec), der eigentliche Link steht in der
+  // ersten Zelle (Tastatur, Screenreader, neuer Tab). QA BUG-3/4/7 (2026-12-22):
+  // Markieren von Text (Ziehen, Doppelklick) darf nicht navigieren, Ctrl-/Cmd-
+  // und Mittelklick öffnen einen neuen Tab. Darum wartet ein einfacher Klick
+  // kurz, ob ein Doppelklick folgt, und prüft danach, ob Text markiert ist.
+  const klickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (klickTimer.current) clearTimeout(klickTimer.current);
+  }, []);
+
+  function istLinkKlick(e: MouseEvent) {
+    return (e.target as Element).closest("a") !== null;
+  }
+
+  function handleZeilenKlick(e: MouseEvent, id: string) {
+    if (istLinkKlick(e)) return;
+    if (klickTimer.current) clearTimeout(klickTimer.current);
+    klickTimer.current = null;
+    const href = `/geraete/${id}`;
+    if (e.ctrlKey || e.metaKey) {
+      window.open(href, "_blank", "noopener");
+      return;
+    }
+    if (e.detail > 1) return;
+    klickTimer.current = setTimeout(() => {
+      klickTimer.current = null;
+      if (window.getSelection()?.toString()) return;
+      router.push(href);
+    }, 250);
+  }
+
+  function handleZeilenMittelklick(e: MouseEvent, id: string) {
+    if (e.button !== 1 || istLinkKlick(e)) return;
+    e.preventDefault();
+    window.open(`/geraete/${id}`, "_blank", "noopener");
   }
 
   function handleGeneratePdf() {
@@ -250,7 +288,7 @@ export function GeraeteListe({
                     sortierung={sortierung}
                     onSortieren={handleSortieren}
                     werte={werteJeSpalte.get(key) ?? []}
-                    filter={spaltenFilter[key]}
+                    filter={wirksameFilter[key]}
                     onFilter={handleFilter}
                   />
                 ))}
@@ -267,16 +305,12 @@ export function GeraeteListe({
                 gefiltert.map((z) => (
                   <TableRow
                     key={z.id}
-                    tabIndex={0}
-                    aria-label={`Gerät ${z.name ?? "(ohne Name)"} öffnen`}
                     title={z.name ?? undefined}
-                    onClick={() => oeffneGeraet(z.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") oeffneGeraet(z.id);
-                    }}
-                    className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    onClick={(e) => handleZeilenKlick(e, z.id)}
+                    onAuxClick={(e) => handleZeilenMittelklick(e, z.id)}
+                    className="cursor-pointer has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-ring"
                   >
-                    {GERAETE_SPALTEN.map(({ key }) => (
+                    {GERAETE_SPALTEN.map(({ key }, index) => (
                       <TableCell
                         key={key}
                         className={cn(
@@ -284,7 +318,15 @@ export function GeraeteListe({
                           UMBRECHENDE_SPALTEN[key] ? `${UMBRECHENDE_SPALTEN[key]} whitespace-pre-line` : "whitespace-pre"
                         )}
                       >
-                        {key === "pruefergebnis" && z.werte[key] ? (
+                        {index === 0 ? (
+                          <Link
+                            href={`/geraete/${z.id}`}
+                            aria-label={`${z.werte[key] ? `${z.werte[key]} – ` : ""}Gerät ${z.name ?? "(ohne Name)"} öffnen`}
+                            className="rounded-sm underline-offset-2 outline-none hover:underline"
+                          >
+                            {z.werte[key]}
+                          </Link>
+                        ) : key === "pruefergebnis" && z.werte[key] ? (
                           <Badge variant={getStatusBadgeVariant(z.werte[key])}>{z.werte[key]}</Badge>
                         ) : (
                           z.werte[key]

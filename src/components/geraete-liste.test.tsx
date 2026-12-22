@@ -13,6 +13,13 @@ vi.mock("@/lib/geraete-filter-session", () => ({
 vi.mock("@/app/(protected)/geraete/actions", () => ({
   generatePdfAction: (...args: unknown[]) => generatePdfAction(...args),
 }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 import { GeraeteListe } from "./geraete-liste";
 
@@ -58,10 +65,15 @@ function zeige(filter = LEER_FILTER) {
   return render(<GeraeteListe zeilen={ZEILEN} initialFilter={filter} />);
 }
 
+// Jede Zeile hat in der ersten Zelle einen echten Link "… Gerät <Name> öffnen".
 function sichtbareGeraete(): string[] {
   return screen
-    .queryAllByRole("row", { name: /öffnen$/ })
-    .map((row) => (row.getAttribute("aria-label") ?? "").replace(/^Gerät (.*) öffnen$/, "$1"));
+    .queryAllByRole("link", { name: /Gerät .* öffnen$/ })
+    .map((link) => (link.getAttribute("aria-label") ?? "").replace(/^.*Gerät (.*) öffnen$/, "$1"));
+}
+
+function zelle(text: string): HTMLElement {
+  return screen.getByRole("cell", { name: text });
 }
 
 beforeEach(() => {
@@ -96,12 +108,61 @@ describe("GeraeteListe — Spalten und Sortierung", () => {
 });
 
 describe("GeraeteListe — Detailseite", () => {
-  it("opens the device by clicking or pressing Enter on its row", () => {
+  it("has a real link to the device in the first cell, also for an empty Lagerort", () => {
+    render(<GeraeteListe zeilen={[zeile("g9", "Ohne Ort", {})]} initialFilter={LEER_FILTER} />);
+    expect(screen.getByRole("link", { name: "Gerät Ohne Ort öffnen" })).toHaveAttribute("href", "/geraete/g9");
     zeige();
-    fireEvent.click(screen.getByRole("row", { name: "Gerät Gurt 7 öffnen" }));
+    expect(screen.getByRole("link", { name: "Lager B – Gerät Gurt 7 öffnen" })).toHaveAttribute("href", "/geraete/g2");
+  });
+
+  it("opens the device after a single click anywhere in its row", async () => {
+    vi.useFakeTimers();
+    zeige();
+    fireEvent.click(zelle("BC-200"), { detail: 1 });
+    expect(push).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     expect(push).toHaveBeenCalledWith("/geraete/g2");
-    fireEvent.keyDown(screen.getByRole("row", { name: "Gerät Seil 9 öffnen" }), { key: "Enter" });
-    expect(push).toHaveBeenCalledWith("/geraete/g3");
+  });
+
+  it("does not navigate when text was selected or on a double click (QA BUG-3)", async () => {
+    vi.useFakeTimers();
+    zeige();
+    const auswahl = vi.spyOn(window, "getSelection").mockReturnValue({ toString: () => "BC-200" } as Selection);
+    fireEvent.click(zelle("BC-200"), { detail: 1 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    auswahl.mockRestore();
+
+    fireEvent.click(zelle("BC-100"), { detail: 1 });
+    fireEvent.click(zelle("BC-100"), { detail: 2 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("opens a new tab on Ctrl-click or middle click (QA BUG-4)", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    zeige();
+    fireEvent.click(zelle("BC-200"), { ctrlKey: true, detail: 1 });
+    expect(open).toHaveBeenCalledWith("/geraete/g2", "_blank", "noopener");
+    fireEvent(zelle("BC-100"), new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+    expect(open).toHaveBeenCalledWith("/geraete/g1", "_blank", "noopener");
+    expect(push).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it("leaves a click on the link itself to the link", async () => {
+    vi.useFakeTimers();
+    zeige();
+    fireEvent.click(screen.getByRole("link", { name: /Gerät Gurt 7 öffnen/ }), { detail: 1 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(push).not.toHaveBeenCalled();
   });
 });
 
@@ -181,5 +242,20 @@ describe("GeraeteListe — PDF", () => {
       fireEvent.click(screen.getByRole("button", { name: "PDF generieren" }));
     });
     expect(generatePdfAction).toHaveBeenCalledWith(["g1", "g2", "g3"], null);
+  });
+});
+
+describe("GeraeteListe — nur wirksame Filter gelten als aktiv", () => {
+  it("does not show a filter as active when its values no longer occur (QA BUG-5)", () => {
+    zeige({ ...LEER_FILTER, spaltenFilter: { lagerort: { modus: "nur", werte: ["Weg"] } } });
+    expect(sichtbareGeraete()).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Filter Lagerort" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Alle Filter zurücksetzen" })).not.toBeInTheDocument();
+  });
+
+  it("does not treat 0 days as an active filter (QA BUG-6)", () => {
+    zeige({ ...LEER_FILTER, letztePruefungTage: "0" });
+    expect(sichtbareGeraete()).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "Alle Filter zurücksetzen" })).not.toBeInTheDocument();
   });
 });

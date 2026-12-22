@@ -8,7 +8,8 @@ import {
   filtereZeilen,
   GERAETE_SPALTEN,
   gewaehlteWerte,
-  hatAktiveFilter,
+  gueltigeTage,
+  hatWirksameFilter,
   sortiereZeilen,
   spaltenFilterAusAuswahl,
   STANDARD_GERAETE_SORTIERUNG,
@@ -209,13 +210,31 @@ describe("filtereZeilen", () => {
   });
 });
 
-describe("hatAktiveFilter", () => {
-  it("is true for search, days or a column filter only", () => {
-    expect(hatAktiveFilter(LEER)).toBe(false);
-    expect(hatAktiveFilter({ ...LEER, suche: "  " })).toBe(false);
-    expect(hatAktiveFilter({ ...LEER, suche: "x" })).toBe(true);
-    expect(hatAktiveFilter({ ...LEER, letztePruefungTage: "7" })).toBe(true);
-    expect(hatAktiveFilter({ ...LEER, spaltenFilter: { typ: { modus: "nur", werte: ["XL"] } } })).toBe(true);
+describe("gueltigeTage", () => {
+  it("accepts positive numbers only", () => {
+    expect(gueltigeTage("7")).toBe(7);
+    for (const wert of ["", " ", "0", "-3", "abc"]) expect(gueltigeTage(wert)).toBeNull();
+  });
+});
+
+describe("hatWirksameFilter", () => {
+  const ZEILEN = [zeile("a", { typ: "XL" }), zeile("b", { typ: "L" })];
+
+  it("is true for search, valid days or a column filter that applies", () => {
+    expect(hatWirksameFilter(ZEILEN, LEER)).toBe(false);
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, suche: "  " })).toBe(false);
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, suche: "x" })).toBe(true);
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, letztePruefungTage: "7" })).toBe(true);
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, spaltenFilter: { typ: { modus: "nur", werte: ["XL"] } } })).toBe(true);
+  });
+
+  it("ignores a days value of 0 or garbage (QA BUG-6)", () => {
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, letztePruefungTage: "0" })).toBe(false);
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, letztePruefungTage: "abc" })).toBe(false);
+  });
+
+  it("ignores column filters whose values no longer occur (QA BUG-5)", () => {
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, spaltenFilter: { typ: { modus: "nur", werte: ["XXL"] } } })).toBe(false);
   });
 });
 

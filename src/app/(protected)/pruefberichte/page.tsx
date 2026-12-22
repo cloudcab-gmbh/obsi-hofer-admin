@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listGeraeteForStandorte } from "@/lib/dataverse/geraete";
-import { aktuellstePruefberichte, filtereZeilen, hatAktiveFilter } from "@/lib/geraete-liste";
+import { aktuellstePruefberichte, filtereZeilen, hatWirksameFilter } from "@/lib/geraete-liste";
 import { ladeGeraeteZeilen } from "@/lib/geraete-liste-laden";
 import { listPruefberichteForGeraete, type Pruefbericht } from "@/lib/dataverse/pruefberichte";
 import { ladeArbeitskontext, type Arbeitskontext } from "@/lib/arbeitskontext";
@@ -21,7 +21,7 @@ export default async function PruefberichteUebersichtPage() {
   // schränkt auch hier die Geräte ein — dieselbe Filter-Funktion wie die
   // Geräteliste (Nutzerwunsch 2026-10-05, alle Filter seit dem Umbau 2026-12-22).
   // Die Suche wirkt damit auf die Geräte; das Suchfeld der Übersicht startet leer.
-  const geraeteEingeschraenkt = hatAktiveFilter(filter);
+  let geraeteEingeschraenkt = false;
 
   try {
     kontext = await ladeArbeitskontext();
@@ -35,6 +35,8 @@ export default async function PruefberichteUebersichtPage() {
       // Aktuellster Prüfbericht aus den ohnehin geladenen Berichten, nur die Artikel kommen dazu.
       const zeilen = await ladeGeraeteZeilen(alleGeraete, aktuellstePruefberichte(alleBerichte));
       const sichtbar = new Set(filtereZeilen(zeilen, filter).map((z) => z.id));
+      // Hinweis nur, wenn der Filter tatsächlich etwas einschränkt (QA BUG-5/6).
+      geraeteEingeschraenkt = hatWirksameFilter(zeilen, filter);
       const geraete = alleGeraete.filter((g) => sichtbar.has(g.id));
       geraetNamen = new Map(geraete.map((g) => [g.id, g.name ?? "(ohne Name)"]));
       berichte = alleBerichte.filter((b) => sichtbar.has(b.geraetId));
