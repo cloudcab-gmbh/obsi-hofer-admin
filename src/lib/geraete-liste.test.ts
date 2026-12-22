@@ -208,6 +208,14 @@ describe("filtereZeilen", () => {
     expect(ids(filtereZeilen(ZEILEN, { ...LEER, spaltenFilter }))).toEqual(["a", "b", "c"]);
     expect(wirksameSpaltenFilter(ZEILEN, spaltenFilter)).toEqual({});
   });
+
+  it("shows no devices when every value of a column is deselected", () => {
+    const spaltenFilter = { lagerort: spaltenFilterAusAuswahl(new Set(), ["A", "B", ""])! };
+    expect(spaltenFilter.lagerort).toEqual({ modus: "nur", werte: [] });
+    expect(ids(filtereZeilen(ZEILEN, { ...LEER, spaltenFilter }))).toEqual([]);
+    expect(wirksameSpaltenFilter(ZEILEN, spaltenFilter)).toEqual(spaltenFilter);
+    expect(hatWirksameFilter(ZEILEN, { ...LEER, spaltenFilter })).toBe(true);
+  });
 });
 
 describe("gueltigeTage", () => {

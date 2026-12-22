@@ -355,6 +355,11 @@ Alle 12 Acceptance Criteria erfüllt — die meisten direkt vom Nutzer live best
 - **Keine neuen Umgebungsvariablen**, keine Dataverse-Änderung
 - **Verifikation:** Lokaler Produktions-Build, Lint, Typprüfung und alle 873 Unit-Tests erfolgreich. Klickverhalten (Text markieren, Doppelklick, Strg-Klick) vom Nutzer im Browser bestätigt. Handy-Ansicht mit echten Daten weiterhin nicht geprüft.
 
+**Nachtrag-Deployment (2026-12-22): Spaltenfilter „Alle abwählen“** (Live-Fund des Nutzers nach v1.17.0)
+- **Fehler:** Wurden in einer Spalte alle Werte abgewählt, entstand der Filter „nur“ ohne Werte. Die Regel „nicht mehr vorkommende Werte ignorieren“ hat ihn verworfen: alle Geräte blieben sichtbar, die Häkchen kamen zurück, „Filter entfernen“ blieb deaktiviert.
+- **Korrektur:** „nur“ ohne jeden Wert gilt als bewusst alles abgewählt und wirkt (leere Liste, Filter aktiv, „Filter entfernen“ klickbar). Nicht mehr vorkommende Werte werden weiterhin ignoriert. 2 neue Tests, 875 Unit-Tests grün.
+- **Tag:** `v1.17.1-PROJ-3`, vom Nutzer lokal bestätigt.
+
 ## Tech Design: Umbau Geräteliste (Solution Architect, 2026-12-22)
 
 ### A) Component Structure

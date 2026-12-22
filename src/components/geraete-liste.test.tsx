@@ -199,6 +199,20 @@ describe("GeraeteListe — Filter", () => {
     expect(screen.getByText("2 von 3 Geräten")).toBeInTheDocument();
   });
 
+  it("hides all devices after 'Alle abwählen' and brings them back with 'Filter entfernen'", () => {
+    zeige();
+    fireEvent.click(screen.getByRole("button", { name: "Filter Lagerort" }));
+    fireEvent.click(within(screen.getByRole("listbox")).getByText("Alle abwählen"));
+
+    expect(sichtbareGeraete()).toEqual([]);
+    expect(screen.getByText("Alle auswählen")).toBeInTheDocument();
+    const entfernen = screen.getByRole("button", { name: "Filter entfernen" });
+    expect(entfernen).toBeEnabled();
+
+    fireEvent.click(entfernen);
+    expect(sichtbareGeraete()).toHaveLength(3);
+  });
+
   it("applies column filters stored in the session on load and resets all filters", () => {
     zeige({ ...LEER_FILTER, suche: "seil", spaltenFilter: { lagerort: { modus: "nur", werte: ["Lager A"] } } });
     expect(sichtbareGeraete()).toEqual(["Seil 1", "Seil 9"]);

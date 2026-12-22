@@ -132,7 +132,9 @@ export function wertPasst(filter: SpaltenFilter | undefined, wert: string): bool
 /**
  * Filter, die tatsächlich wirken: Werte, die in der Liste nicht mehr
  * vorkommen, werden ignoriert. Bleibt bei "nur" kein vorhandener Wert übrig,
- * fällt der Filter weg, statt eine leere Liste zu erzwingen.
+ * fällt der Filter weg, statt eine leere Liste zu erzwingen. Ausnahme: "nur"
+ * ohne jeden Wert heisst, alle Werte wurden abgewählt; der Filter wirkt dann
+ * und die Liste ist leer, wie in Excel.
  */
 export function wirksameSpaltenFilter(zeilen: GeraeteZeile[], spaltenFilter: SpaltenFilterMap): SpaltenFilterMap {
   const wirksam: SpaltenFilterMap = {};
@@ -140,6 +142,10 @@ export function wirksameSpaltenFilter(zeilen: GeraeteZeile[], spaltenFilter: Spa
     const filter = spaltenFilter[key];
     if (!filter) continue;
     const vorhanden = new Set(zeilen.map((z) => z.werte[key]));
+    if (filter.modus === "nur" && filter.werte.length === 0) {
+      wirksam[key] = { modus: "nur", werte: [] };
+      continue;
+    }
     const werte = filter.werte.filter((w) => vorhanden.has(w));
     if (werte.length === 0) continue;
     wirksam[key] = { modus: filter.modus, werte };

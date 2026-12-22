@@ -2,6 +2,10 @@
 
 Alle für Nutzer relevanten Änderungen am Admin-Tool. Neueste Version zuerst. Versionen entsprechen den Git-Tags `vX.Y.Z-PROJ-N`.
 
+## [1.17.1] – 2026-12-22 · PROJ-3 Spaltenfilter
+### Behoben
+- Werden in einem Spaltenfilter alle Werte abgewählt, ist die Liste jetzt leer wie in Excel. Vorher blieben alle Geräte sichtbar, die Häkchen kamen zurück und „Filter entfernen“ liess sich nicht anklicken.
+
 ## [1.17.0] – 2026-12-22 · PROJ-3 Geräteliste
 ### Geändert
 - Die Geräteliste zeigt dieselben Spalten wie das Prüfbericht-PDF: Lagerort, Artikel, Typ, Serien-Nr., Scancode, Hersteller, Herstelljahr, Erstgebrauch, Ablegereife, Zubehör und aus dem letzten Prüfbericht Geprüft, Prüfer, Prüfergebnis und Bemerkungen.
