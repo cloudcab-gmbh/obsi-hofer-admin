@@ -2,6 +2,10 @@
 
 Alle für Nutzer relevanten Änderungen am Admin-Tool. Neueste Version zuerst. Versionen entsprechen den Git-Tags `vX.Y.Z-PROJ-N`.
 
+## [1.18.0] – 2026-12-22 · PROJ-3 Charge
+### Neu
+- Auf der Detailseite eines Geräts gibt es neben „Lagerort“ das Feld „Charge“. Es lässt sich bearbeiten und fasst höchstens 25 Zeichen.
+
 ## [1.17.1] – 2026-12-22 · PROJ-3 Spaltenfilter
 ### Behoben
 - Werden in einem Spaltenfilter alle Werte abgewählt, ist die Liste jetzt leer wie in Excel. Vorher blieben alle Geräte sichtbar, die Häkchen kamen zurück und „Filter entfernen“ liess sich nicht anklicken.

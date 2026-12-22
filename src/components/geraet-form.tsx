@@ -19,6 +19,7 @@ import type { ArtikelInfo, Firma, Geraet, Standort } from "@/lib/dataverse/gerae
 const schema = z.object({
   serienummer: z.string(),
   barcode: z.string(),
+  charge: z.string(),
   lagerort: z.string(),
   bemerkungen: z.string(),
   zubehoer: z.string(),
@@ -60,6 +61,7 @@ export function GeraetForm({
     defaultValues: {
       serienummer: geraet.serienummer ?? "",
       barcode: geraet.barcode ?? "",
+      charge: geraet.charge ?? "",
       lagerort: geraet.lagerort ?? "",
       bemerkungen: geraet.bemerkungen ?? "",
       zubehoer: geraet.zubehoer ?? "",
@@ -132,9 +134,15 @@ export function GeraetForm({
             <Input id="serienummer" {...register("serienummer")} />
           </div>
         </div>
-        <div>
-          <Label htmlFor="lagerort">Lagerort</Label>
-          <Input id="lagerort" {...register("lagerort")} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="lagerort">Lagerort</Label>
+            <Input id="lagerort" {...register("lagerort")} />
+          </div>
+          <div>
+            <Label htmlFor="charge">Charge</Label>
+            <Input id="charge" maxLength={25} {...register("charge")} />
+          </div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>

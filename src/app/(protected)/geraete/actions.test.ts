@@ -66,6 +66,7 @@ function formDataWith(fields: Record<string, string>): FormData {
 const ALL_FIELDS = {
   serienummer: "",
   barcode: "",
+  charge: "",
   lagerort: "",
   bemerkungen: "",
   zubehoer: "",
@@ -99,9 +100,16 @@ describe("saveGeraetStammdaten", () => {
   it("trims and forwards non-empty values", async () => {
     updateGeraetStammdaten.mockResolvedValue(undefined);
 
-    await saveGeraetStammdaten(GERAET_ID, formDataWith({ ...ALL_FIELDS, kundenId: "  KD-42  " }));
+    await saveGeraetStammdaten(GERAET_ID, formDataWith({ ...ALL_FIELDS, kundenId: "  KD-42  ", charge: " CH-7 " }));
 
-    expect(updateGeraetStammdaten).toHaveBeenCalledWith(GERAET_ID, expect.objectContaining({ kundenId: "KD-42" }));
+    expect(updateGeraetStammdaten).toHaveBeenCalledWith(GERAET_ID, expect.objectContaining({ kundenId: "KD-42", charge: "CH-7" }));
+  });
+
+  it("rejects a Charge longer than the 25 characters Dataverse allows", async () => {
+    const result = await saveGeraetStammdaten(GERAET_ID, formDataWith({ ...ALL_FIELDS, charge: "x".repeat(26) }));
+
+    expect(result).toEqual({ success: false, message: "Charge darf höchstens 25 Zeichen lang sein." });
+    expect(updateGeraetStammdaten).not.toHaveBeenCalled();
   });
 
   it("revalidates the Gerät detail path on success", async () => {

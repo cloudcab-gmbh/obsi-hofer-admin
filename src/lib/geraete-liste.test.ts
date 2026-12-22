@@ -25,6 +25,7 @@ function geraet(overrides: Partial<Geraet> = {}): Geraet {
     name: null,
     serienummer: null,
     barcode: null,
+    charge: null,
     status: null,
     letztePruefung: null,
     ablegereife: null,

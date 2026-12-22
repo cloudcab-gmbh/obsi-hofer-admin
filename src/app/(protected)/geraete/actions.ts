@@ -17,6 +17,8 @@ import {
 const stammdatenSchema = z.object({
   serienummer: z.string().trim().nullable(),
   barcode: z.string().trim().nullable(),
+  // Dataverse-Spalte bmvcc_charge fasst höchstens 25 Zeichen.
+  charge: z.string().trim().max(25, "Charge darf höchstens 25 Zeichen lang sein.").nullable(),
   lagerort: z.string().trim().nullable(),
   bemerkungen: z.string().trim().nullable(),
   zubehoer: z.string().trim().nullable(),
@@ -38,6 +40,7 @@ export async function saveGeraetStammdaten(id: string, formData: FormData): Prom
   const parsed = stammdatenSchema.safeParse({
     serienummer: emptyToNull(formData.get("serienummer")),
     barcode: emptyToNull(formData.get("barcode")),
+    charge: emptyToNull(formData.get("charge")),
     lagerort: emptyToNull(formData.get("lagerort")),
     bemerkungen: emptyToNull(formData.get("bemerkungen")),
     zubehoer: emptyToNull(formData.get("zubehoer")),

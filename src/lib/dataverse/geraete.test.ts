@@ -153,6 +153,7 @@ describe("listGeraeteForStandorte", () => {
           bmvcc_geraetename: "Seil 1",
           bmvcc_serienummer: "SN-1",
           bmvcc_barcode: "BC-1",
+          bmvcc_charge: "CH-7",
           bmvcc_betriebsmittelstatus: "Freigabe",
           bmvcc_letztepruefung: "2026-01-01T00:00:00Z",
           bmvcc_ablegereife: "2030-01-01T00:00:00Z",
@@ -177,6 +178,7 @@ describe("listGeraeteForStandorte", () => {
       name: "Seil 1",
       serienummer: "SN-1",
       barcode: "BC-1",
+      charge: "CH-7",
       status: "Freigabe",
       letztePruefung: "2026-01-01T00:00:00Z",
       ablegereife: "2030-01-01T00:00:00Z",
@@ -204,7 +206,7 @@ describe("getGeraet", () => {
     expect(getRecord).toHaveBeenCalledWith(
       "bmvcc_equipmentrecords",
       VALID_GERAET_ID,
-      expect.objectContaining({ select: expect.arrayContaining(["bmvcc_kundenid"]) })
+      expect.objectContaining({ select: expect.arrayContaining(["bmvcc_kundenid", "bmvcc_charge"]) })
     );
   });
 });
@@ -214,6 +216,7 @@ describe("updateGeraetStammdaten", () => {
     await updateGeraetStammdaten(VALID_GERAET_ID, {
       serienummer: "SN-1",
       barcode: "BC-1",
+      charge: "CH-7",
       lagerort: "Lager A",
       bemerkungen: "Kommentar",
       zubehoer: "Karabiner",
@@ -228,6 +231,7 @@ describe("updateGeraetStammdaten", () => {
       VALID_GERAET_ID,
       expect.objectContaining({
         bmvcc_serienummer: "SN-1",
+        bmvcc_charge: "CH-7",
         bmvcc_kundenid: "KD-42",
       })
     );

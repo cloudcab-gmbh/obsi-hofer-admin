@@ -360,6 +360,11 @@ Alle 12 Acceptance Criteria erfüllt — die meisten direkt vom Nutzer live best
 - **Korrektur:** „nur“ ohne jeden Wert gilt als bewusst alles abgewählt und wirkt (leere Liste, Filter aktiv, „Filter entfernen“ klickbar). Nicht mehr vorkommende Werte werden weiterhin ignoriert. 2 neue Tests, 875 Unit-Tests grün.
 - **Tag:** `v1.17.1-PROJ-3`, vom Nutzer lokal bestätigt.
 
+**Nachtrag (2026-12-22): Feld „Charge“ auf der Detailseite** (Wunsch des Nutzers)
+- Neue Dataverse-Spalte `bmvcc_charge` (Text, max. 25 Zeichen, vom Nutzer am 2026-12-22 angelegt, kein Spaltenschutz) wird auf der Detailseite neben „Lagerort“ angezeigt und lässt sich bearbeiten. Eingabe und Speichern sind auf 25 Zeichen begrenzt.
+- Nicht in der Geräteliste und nicht im Prüfbericht-PDF (nicht gewünscht). Der Kundenportal-Sync kennt die Spalte nicht.
+- **Tag:** `v1.18.0-PROJ-3`, vom Nutzer lokal geprüft (Eintragen, Speichern, Neuladen).
+
 ## Tech Design: Umbau Geräteliste (Solution Architect, 2026-12-22)
 
 ### A) Component Structure

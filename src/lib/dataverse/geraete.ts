@@ -19,6 +19,7 @@ const GERAET_SELECT = [
   "bmvcc_geraetename",
   "bmvcc_serienummer",
   "bmvcc_barcode",
+  "bmvcc_charge",
   "bmvcc_betriebsmittelstatus",
   "bmvcc_letztepruefung",
   "bmvcc_ablegereife",
@@ -86,6 +87,7 @@ export interface Geraet {
   name: string | null;
   serienummer: string | null;
   barcode: string | null;
+  charge: string | null;
   status: string | null;
   letztePruefung: string | null;
   ablegereife: string | null;
@@ -106,6 +108,7 @@ export interface Geraet {
 export interface GeraetStammdatenInput {
   serienummer: string | null;
   barcode: string | null;
+  charge: string | null;
   lagerort: string | null;
   bemerkungen: string | null;
   zubehoer: string | null;
@@ -137,6 +140,7 @@ function mapGeraet(raw: Record<string, unknown>): Geraet {
     name: asString(raw.bmvcc_geraetename),
     serienummer: asString(raw.bmvcc_serienummer),
     barcode: asString(raw.bmvcc_barcode),
+    charge: asString(raw.bmvcc_charge),
     status: asString(raw.bmvcc_betriebsmittelstatus),
     letztePruefung: asString(raw.bmvcc_letztepruefung),
     ablegereife: asString(raw.bmvcc_ablegereife),
@@ -381,6 +385,7 @@ export async function updateGeraetStammdaten(id: string, input: GeraetStammdaten
   await updateRecord(GERAETE_ENTITY, id, {
     bmvcc_serienummer: input.serienummer,
     bmvcc_barcode: input.barcode,
+    bmvcc_charge: input.charge,
     bmvcc_lagerort: input.lagerort,
     bmvcc_bemerkungen: input.bemerkungen,
     bmvcc_zubehoer: input.zubehoer,
