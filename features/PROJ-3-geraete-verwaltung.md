@@ -97,7 +97,7 @@ Lagerort · Artikel · Typ · Serien-Nr. · Scancode · Hersteller · Herstellja
 - Spaltenfilter-Werte gelten als Text des angezeigten Werts (z.B. Geprüft "01.12.26"), damit Filter und Anzeige übereinstimmen
 
 ## Open Questions
-- [ ] Wie werden viele gewählte Filterwerte session-weit gespeichert, ohne die Cookie-Grenze zu sprengen (z.B. kompakter speichern oder Grenze mit Hinweis)? → in `/architecture` klären
+- [x] Wie werden viele gewählte Filterwerte session-weit gespeichert, ohne die Cookie-Grenze zu sprengen? → Kompakt im bestehenden Filter-Cookie, pro Spalte die kürzere Form (gewählte oder ausgeschlossene Werte); passt es trotzdem nicht, gilt der Filter nur bis zum Verlassen der Seite, mit Hinweis (siehe Tech Design Umbau, 2026-12-22)
 - [ ] Falls sich die Annahme "wenige Dutzend bis ~200 Geräte pro Firma" als falsch herausstellt, muss Pagination nachgerüstet werden — PROJ-2 unterstützt das bereits (Paging-Cursor), die UI müsste dann ergänzt werden
 
 ## Decision Log
@@ -135,6 +135,14 @@ Lagerort · Artikel · Typ · Serien-Nr. · Scancode · Hersteller · Herstellja
 | Direkter Aufruf einer Geräte-Detailseite ohne vorherige Firma-Auswahl erlaubt | Firma-Auswahl auf der Listenseite ist Navigationshilfe, kein Zugriffs-Gate; Detailseite lädt das Gerät direkt per ID | 2026-10-05 |
 | Formular-Validierung mit Zod + react-hook-form | Projekt-Konvention, bereits vorhandene Abhängigkeiten | 2026-10-05 |
 | Neue shadcn-Komponenten `command`/`popover` für die Firma-Combobox | Bisher nur eine einfache `select`-Komponente installiert, die bei vielen Firmen nicht durchsuchbar wäre | 2026-10-05 |
+| Umbau: Die Zeilen der Geräteliste entstehen mit derselben Zeilen-Logik wie das PDF (gemeinsamer Baustein statt Kopie) | Liste und Bericht zeigen garantiert dieselben Werte und Formate; eine Änderung am Bericht (z.B. Datumsformat) wirkt automatisch auch in der Liste | 2026-12-22 |
+| Umbau: Pro Zeile werden Anzeigetext und Sortierwert getrennt geführt | Datumsspalten zeigen "01.12.26", sortieren aber chronologisch; Filter arbeiten auf dem Anzeigetext, damit Filterliste und Tabelle übereinstimmen | 2026-12-22 |
+| Umbau: Filtern und Sortieren bleiben clientseitig auf der geladenen Standort-Liste | Bewährt seit Oktober; bei ≤~200 Geräten sofortige Reaktion ohne Server-Rundtrip | 2026-12-22 |
+| Umbau: Filter-Logik als reine Funktion in `src/lib`, von Geräteliste (Browser) und Prüfberichte-Seite (Server) gemeinsam genutzt | Beide Seiten filtern garantiert gleich; Helfer, die Server-Komponenten aufrufen, gehören nicht in Client-Dateien (Projektregel) | 2026-12-22 |
+| Umbau: Spaltenfilter im bestehenden Filter-Cookie, pro Spalte die kürzere Form (gewählte oder ausgeschlossene Werte); bei Überlauf nur für die laufende Seite mit Hinweis | Keine neue Speicherung nötig (PRD: keine eigene Datenbank); deckt den Normalfall ab und bricht im Extremfall die Seite nicht | 2026-12-22 |
+| Umbau: Alte Cookies mit Lagerort-Auswahl werden in einen Lagerort-Spaltenfilter übernommen | Wer heute einen Lagerort gewählt hat, verliert ihn beim Update nicht | 2026-12-22 |
+| Umbau: Excel-Filter aus vorhandenen shadcn-Bausteinen (Popover, Command, Checkbox), keine Tabellen-Bibliothek | Alles bereits installiert; eine Bibliothek wie TanStack Table wäre für 14 Spalten und ≤200 Zeilen mehr Umbau als Nutzen | 2026-12-22 |
+| Umbau: Seite für die Geräteliste breiter (volle Breite statt 5xl), Tabelle seitlich wischbar | 14 Spalten passen nicht in die bisherige Breite; gleiches Muster wie der Zeitnachweis auf dem Handy | 2026-12-22 |
 
 ---
 <!-- Sections below are added by subsequent skills -->
@@ -341,3 +349,66 @@ Alle 12 Acceptance Criteria erfüllt — die meisten direkt vom Nutzer live best
 - **Commit:** `743906a`, **Tag:** `v1.8.2-PROJ-3`
 - **Keine neuen Umgebungsvariablen**
 - **Verifikation:** Lokaler Produktions-Build und alle 332 Unit-Tests erfolgreich; Vercel-Production-Build "Ready"; `/geraete` antwortet unauthentifiziert weiterhin mit 307 → `/login`.
+
+## Tech Design: Umbau Geräteliste (Solution Architect, 2026-12-22)
+
+### A) Component Structure
+```
+Geräte-Seite (/geraete) — jetzt volle Seitenbreite
++-- Werkzeugzeile
+|   +-- Suche (alle 14 Spalten + Gerätename + Kunden-ID)
+|   +-- "Letzte Prüfung (Tage)" (wie bisher)
+|   +-- "Alle Filter zurücksetzen" (nur sichtbar, wenn ein Filter aktiv ist)
+|   +-- Geräte-Anzahl + "PDF generieren" (wie bisher)
+|   +-- Hinweis, falls die Filter zu umfangreich zum Merken sind
++-- Tabelle (seitlich wischbar)
+|   +-- Spaltenkopf × 14
+|   |   +-- Titel = Sortier-Knopf (Pfeil zeigt Richtung)
+|   |   +-- Filter-Symbol (hervorgehoben, wenn aktiv) → öffnet Filter-Fenster
+|   |       +-- Suchfeld für Werte
+|   |       +-- Werteliste mit Häkchen, inkl. "(Leer)"
+|   |       +-- "Alle auswählen" / "Filter entfernen"
+|   +-- Zeile je Gerät (Klick oder Enter → Detailseite)
+|       +-- Prüfergebnis als farbiges Abzeichen (grün / rot / orange wie im PDF)
++-- Leere Zustände: "Keine Geräte für diesen Standort" / "Keine Geräte gefunden"
+
+Prüfberichte-Seite (/pruefberichte)
++-- Hinweis "Eingeschränkt auf den Filter der Geräteliste" — gilt jetzt für alle Filter
+```
+
+### B) Data Model (plain language)
+Keine Änderung in Dataverse, nichts Neues gespeichert ausser dem erweiterten Filter-Cookie.
+
+**Eine Zeile der Geräteliste** (beim Laden der Seite auf dem Server gebaut):
+- Geräte-ID (für Detailseite und PDF), Gerätename und Kunden-ID (nur für die Suche)
+- Je Spalte ein Anzeigetext — genau wie im PDF, aus Gerät, Artikel und aktuellstem aktivem Prüfbericht
+- Je Spalte ein Sortierwert — bei Datumsspalten das echte Datum, sonst der Text
+- Geräte ohne Prüfbericht: Prüfspalten leer
+
+Geladen wird wie heute für den aktuellen Standort, plus die Artikeldaten (eine zusätzliche, gebündelte Abfrage). Die bisherige Abfrage der Bemerkungen wird durch die des ganzen aktuellsten Prüfberichts ersetzt, die der PDF-Export schon nutzt.
+
+**Filter-Cookie** (wie heute 30 Tage, beim Firmen-/Standortwechsel geleert):
+- Suche, "Letzte Prüfung (Tage)", Sortierung (jetzt eine der 14 Spalten)
+- Neu: pro gefilterter Spalte die gewählten Werte — oder, wenn kürzer, die abgewählten
+- Passt das nicht in die Cookie-Grenze: Spaltenfilter gelten nur bis zum Verlassen der Seite, die Seite zeigt das an
+- Alte Cookies: Lagerort-Auswahl wird zum Lagerort-Spaltenfilter, alte Sortierspalten fallen auf den Standard ("Geprüft" absteigend) zurück
+
+### C) Tech Decisions
+- **Gleiche Zeilen-Logik wie das PDF:** Die Umrechnung Gerät + Artikel + Prüfbericht → Zeile wird aus dem PDF-Export herausgelöst und von beiden genutzt. So kann die Liste nie etwas anderes zeigen als der Bericht.
+- **Anzeigetext und Sortierwert getrennt:** Die Tabelle zeigt "01.12.26", sortiert aber nach dem echten Datum. Filter vergleichen den Anzeigetext — was im Filter-Fenster steht, steht auch in der Zelle.
+- **Filtern und Sortieren im Browser:** wie bisher; die ganze Standort-Liste ist ohnehin geladen. Sortiert wird mit den Schweizer Regeln des PDF ("Trakt 2" vor "Trakt 10"), leere Werte immer am Ende.
+- **Eine gemeinsame Filter-Funktion:** Die Geräteliste (im Browser) und die Prüfberichte-Seite (auf dem Server) nutzen dieselbe reine Funktion in `src/lib`. Die Prüfberichte-Seite baut dafür dieselben Zeilen; den aktuellsten Prüfbericht kann sie aus den ohnehin geladenen Berichten ableiten, neu ist nur die Artikel-Abfrage.
+- **PDF unverändert im Kern:** Der Knopf schickt wie heute die IDs der gefilterten Geräte. Den Lagerort-Zusatz im Dateinamen gibt die Liste nur mit, wenn im Lagerort-Filter genau ein Wert gewählt ist. Die Sicherheitsprüfung (nur Geräte des eigenen Standorts) bleibt.
+- **Bausteine statt Bibliothek:** Das Filter-Fenster entsteht aus den vorhandenen shadcn-Teilen Popover, Command (Suchliste) und Checkbox, die Tabelle bleibt die shadcn-Tabelle.
+- **Zeile als Link:** Die ganze Zeile öffnet die Detailseite; per Tastatur erreichbar (Tab + Enter) und für Screenreader als Link angesagt.
+- **Breite und Handy:** Die Seite nutzt die volle Breite; auf schmalen Bildschirmen wischt nur die Tabelle seitlich, nicht die Seite.
+- **Abgelöst:** Lagerort-Dropdown und die bisherigen Sortier-/Filterfunktionen der alten Spalten werden entfernt; ihre Tests werden auf die neuen Funktionen umgestellt.
+
+### D) Dependencies
+- Keine neuen Pakete. Genutzt werden bereits installierte shadcn-Komponenten: `popover`, `command`, `checkbox`, `table`, `badge`, `button`, `input`.
+
+### E) Betroffene Bereiche (Überblick)
+- Geräteliste und Geräte-Seite (PROJ-3) — Hauptumbau
+- Prüfberichte-Seite (PROJ-4) — filtert mit der gemeinsamen Funktion
+- PDF-Export (PROJ-7) — gibt seine Zeilen-Logik frei, Verhalten unverändert
+- Filter-Cookie — erweitert, mit Übernahme alter Werte
