@@ -241,7 +241,11 @@ export async function stornierePruefbericht(id: string): Promise<{ geraetId: str
     throw new DataverseError("validation_error", "Dieser Prüfbericht ist bereits storniert.");
   }
 
-  await updateRecord(PRUEFBERICHTE_ENTITY, id, { bmvcc_isarchived: true });
+  // Stornierte Berichte zusätzlich inaktiv setzen (statecode 1, statuscode 2),
+  // damit Ansichten, die nur nach Status filtern (Canvas-App, Tabellen), sie
+  // ebenfalls ausblenden. Die Portal-Listen filtern nicht nach Status und
+  // zeigen stornierte Berichte weiterhin an.
+  await updateRecord(PRUEFBERICHTE_ENTITY, id, { bmvcc_isarchived: true, statecode: 1, statuscode: 2 });
   await syncGeraetStatusFromPruefberichte(bestehender.geraetId);
   return { geraetId: bestehender.geraetId };
 }

@@ -295,7 +295,7 @@ describe("updatePruefbericht", () => {
 });
 
 describe("stornierePruefbericht", () => {
-  it("sets bmvcc_isarchived and re-syncs the Gerät status from the next-most-recent active Bericht", async () => {
+  it("sets bmvcc_isarchived, deactivates the Bericht and re-syncs the Gerät status from the next-most-recent active Bericht", async () => {
     getRecord.mockResolvedValue(rawBericht());
     updateRecord.mockResolvedValue(undefined);
     listRecords.mockResolvedValue({
@@ -306,7 +306,11 @@ describe("stornierePruefbericht", () => {
     const result = await stornierePruefbericht(BERICHT_ID);
 
     expect(result).toEqual({ geraetId: GERAET_ID });
-    expect(updateRecord).toHaveBeenNthCalledWith(1, "bmvcc_pruefberichts", BERICHT_ID, { bmvcc_isarchived: true });
+    expect(updateRecord).toHaveBeenNthCalledWith(1, "bmvcc_pruefberichts", BERICHT_ID, {
+      bmvcc_isarchived: true,
+      statecode: 1,
+      statuscode: 2,
+    });
     expect(updateRecord).toHaveBeenNthCalledWith(
       2,
       "bmvcc_equipmentrecords",

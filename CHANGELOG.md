@@ -2,6 +2,10 @@
 
 Alle für Nutzer relevanten Änderungen am Admin-Tool. Neueste Version zuerst. Versionen entsprechen den Git-Tags `vX.Y.Z-PROJ-N`.
 
+## [1.18.1] – 2026-12-23 · PROJ-4 Storno setzt Bericht inaktiv
+### Geändert
+- Ein stornierter Prüfbericht wird jetzt zusätzlich inaktiv gesetzt. Damit blendet ihn auch die Canvas-App aus, ebenso alle Ansichten in „Tabellen“, die nur aktive Berichte zeigen. Im Admin-Tool erscheint er wie bisher als „storniert“.
+
 ## [1.18.0] – 2026-12-22 · PROJ-3 Charge
 ### Neu
 - Auf der Detailseite eines Geräts gibt es neben „Lagerort“ das Feld „Charge“. Es lässt sich bearbeiten und fasst höchstens 25 Zeichen.
